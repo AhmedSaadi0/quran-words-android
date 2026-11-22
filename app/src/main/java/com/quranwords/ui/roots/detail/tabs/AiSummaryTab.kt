@@ -36,8 +36,8 @@ import com.quranwords.ui.roots.detail.components.cards.EmptyTabNotice
 /**
  * AI summary tab as pure foldable cards (Decisions #33/#34): المعنى الأصلي
  * (the only card opened by default), then التطور الدلالي and الفروق collapsed.
- * Every card ends with the model/date line + a copy button. The header no
- * longer hosts the summary.
+ * The model/date line appears once above the cards (Decision #51); each card
+ * keeps its copy button. The header no longer hosts the summary.
  */
 @Composable
 fun AiSummaryTab(
@@ -66,6 +66,17 @@ fun AiSummaryTab(
         contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
+        if (hasAiMeta && !aiMetaLine.isNullOrBlank()) {
+            item(key = "ai_meta") {
+                PaddedPagerItem(modifier = Modifier.padding(start = 14.dp)) {
+                    Text(
+                        text = aiMetaLine.orEmpty(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
         if (visible.isEmpty()) {
             item {
                 EmptyTabNotice(text = stringResource(R.string.root_no_ai_summary))
@@ -99,20 +110,18 @@ fun AiSummaryTab(
                                         fontSize = fontSize,
                                         testTagPrefix = "ai_ref_$tag"
                                     )
-                                    AiCardFooter(aiMetaLine = aiMetaLine, hasAiMeta = hasAiMeta) {
-                                        IconButton(
-                                            onClick = { onCopySection(tag) },
-                                            modifier = Modifier
-                                                .minimumInteractiveComponentSize()
-                                                .testTag("copy_ai_section_$tag")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Outlined.ContentCopy,
-                                                contentDescription = stringResource(R.string.cd_copy_ai_summary),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
+                                    IconButton(
+                                        onClick = { onCopySection(tag) },
+                                        modifier = Modifier
+                                            .minimumInteractiveComponentSize()
+                                            .testTag("copy_ai_section_$tag")
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.ContentCopy,
+                                            contentDescription = stringResource(R.string.cd_copy_ai_summary),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp)
+                                        )
                                     }
                                 }
                             }
@@ -122,24 +131,5 @@ fun AiSummaryTab(
             }
         }
         item { Spacer(modifier = Modifier.height(80.dp)) }
-    }
-}
-
-/** Model/date line + trailing card actions shared by every AI card. */
-@Composable
-private fun AiCardFooter(
-    aiMetaLine: String?,
-    hasAiMeta: Boolean,
-    content: @Composable () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (hasAiMeta && !aiMetaLine.isNullOrBlank()) {
-            Text(
-                text = aiMetaLine,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        content()
     }
 }

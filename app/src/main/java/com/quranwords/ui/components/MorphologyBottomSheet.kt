@@ -114,6 +114,8 @@ fun MorphologyBottomSheet(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
+            val sectionMetaLine = formatAiMetaLine(aiModel, aiGeneratedAt)
+
             // Root Card & Action — M3 ShapeMedium 16dp + balanced 250ms
             if (!word.rootText.isNullOrBlank()) {
                 Card(
@@ -137,40 +139,52 @@ fun MorphologyBottomSheet(
                         containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                     )
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Column {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = stringResource(R.string.morpho_root),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = "[ ${word.rootText.toCharArray().joinToString(" ")} ]",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    onNavigateToRoot(word.rootId ?: 0, word.rootText)
+                                    onDismiss()
+                                },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary
+                                ),
+                                shape = ShapeSmall
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.morpho_details),
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            }
+                        }
+                        if (!sectionMetaLine.isNullOrBlank()) {
                             Text(
-                                text = stringResource(R.string.morpho_root),
+                                text = sectionMetaLine,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                text = "[ ${word.rootText.toCharArray().joinToString(" ")} ]",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-
-                        Button(
-                            onClick = {
-                                onNavigateToRoot(word.rootId ?: 0, word.rootText)
-                                onDismiss()
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            ),
-                            shape = ShapeSmall
-                        ) {
-                            Text(
-                                text = stringResource(R.string.morpho_details),
-                                style = MaterialTheme.typography.labelMedium
                             )
                         }
                     }
@@ -185,10 +199,7 @@ fun MorphologyBottomSheet(
                 mutableStateOf(listOf(SECTION_HISSI))
             }
 
-            // Model/date line shown at the end of every section card,
-            // matching the AI tab cards (Decision #35).
             val refsLabel = stringResource(R.string.ai_refs_label)
-            val sectionMetaLine = formatAiMetaLine(aiModel, aiGeneratedAt)
 
             if (aiExtended != null && aiExtended.hissi.isNotBlank()) {
                 val expanded = SECTION_HISSI in expandedSections
@@ -210,8 +221,7 @@ fun MorphologyBottomSheet(
                             refs = aiExtended.hissi.refs,
                             refsLabel = refsLabel,
                             fontSize = fontSize,
-                            testTagPrefix = "ai_ref_morpho_hissi",
-                            metaLine = sectionMetaLine
+                            testTagPrefix = "ai_ref_morpho_hissi"
                         )
                     }
                 )
@@ -244,8 +254,7 @@ fun MorphologyBottomSheet(
                                 refs = section.refs,
                                 refsLabel = refsLabel,
                                 fontSize = fontSize,
-                                testTagPrefix = "ai_ref_morpho_$tag",
-                                metaLine = sectionMetaLine
+                                testTagPrefix = "ai_ref_morpho_$tag"
                             )
                         }
                     )
@@ -257,18 +266,14 @@ fun MorphologyBottomSheet(
     }
 }
 
-/**
- * Section-card body for the sheet: cited text + the model/date line at the
- * end, mirroring the AI tab cards (Decision #35).
- */
+/** Section-card body for the sheet: cited text only (meta sits above the cards). */
 @Composable
 private fun SheetSectionBody(
     body: String,
     refs: List<String>,
     refsLabel: String,
     fontSize: Float,
-    testTagPrefix: String,
-    metaLine: String?
+    testTagPrefix: String
 ) {
     Column(
         modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
@@ -281,12 +286,5 @@ private fun SheetSectionBody(
             fontSize = fontSize,
             testTagPrefix = testTagPrefix
         )
-        if (!metaLine.isNullOrBlank()) {
-            Text(
-                text = metaLine,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
     }
 }
