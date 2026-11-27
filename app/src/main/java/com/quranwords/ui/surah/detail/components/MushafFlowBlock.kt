@@ -35,6 +35,7 @@ import com.quranwords.R
 import com.quranwords.core.util.AyahRef
 import com.quranwords.core.util.toEasternArabicDigits
 import com.quranwords.ui.theme.AppMotion
+import com.quranwords.ui.theme.LocalMushafTextColor
 import com.quranwords.ui.theme.LocalWordFocusHighlight
 import com.quranwords.ui.theme.QuranFont
 import kotlinx.coroutines.delay
@@ -161,7 +162,7 @@ fun MushafFlowBlock(
                         drawMushafPulseOverlay(pulseGeo, pulseAlpha.value, colors.primaryContainer, justification)
                         drawMushafText(layoutResult, justification) { drawContent() }
                     },
-                color = colors.onSurface,
+                color = LocalMushafTextColor.current,
                 style = blockStyle,
                 onTextLayout = { layoutResult = it }
             )

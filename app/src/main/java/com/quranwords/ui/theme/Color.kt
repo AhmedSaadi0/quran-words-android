@@ -110,6 +110,13 @@ val SearchHighlight = Color(0xFF285C4F)
 val WordFocusHighlightLight = NaturalOlive300.copy(alpha = 0.55f)
 val WordFocusHighlightDark = NaturalAmberLight.copy(alpha = 0.45f)
 
+/**
+ * Reader ayah text: pure black/white for maximum contrast, independent of the
+ * muted onSurface tokens used elsewhere in the app.
+ */
+val MushafTextLight = Color(0xFF000000)
+val MushafTextDark = Color(0xFFFFFFFF)
+
 // Harmonize helper - blend dynamic color with brand olive for identity retention
 fun harmonizeWithBrand(color: Color, blendRatio: Float = 0.25f): Color {
     // Simple lerp blend: 25% brand olive + 75% dynamic color
