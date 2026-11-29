@@ -223,7 +223,7 @@ fun MorphologyGuideScreen(
                 }
             }
 
-            // References Card - M3 large banner 20dp
+            // Root-summary methodology v3.0 - M3 large banner 20dp
             item {
                 GuideReferencesCard(
                     modifier = Modifier

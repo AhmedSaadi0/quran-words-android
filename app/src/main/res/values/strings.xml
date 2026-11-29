@@ -302,14 +302,18 @@
     <string name="guide_terms_title">Word classes &amp; grammatical terms</string>
     <string name="guide_example_label">Quranic example:</string>
     <string name="guide_example_ref">%1$s (Ayah: %2$s)</string>
-    <string name="guide_refs_title">Documentation references</string>
-    <string name="guide_refs_intro">AI root-summary sources (methodology v2.1), grouped by the three semantic sections. Quranic citations use [Surah: Ayah].</string>
-    <string name="guide_refs_hissi_title">Original meaning</string>
-    <string name="guide_refs_hissi_body">• Maqayis al-Lughah by Ibn Faris\n• Al-Muhkam by Ibn Sidah\n• Al-Sihah by Al-Jawhari\n• Lisan al-Arab by Ibn Manzur\n• Taj al-Arus by Al-Zabidi\n• Lane\'s Arabic-English Lexicon\n• Kitab al-Ayn by Al-Khalil\n• Asas al-Balaghah by Al-Zamakhshari</string>
-    <string name="guide_refs_tatawwur_title">Semantic development</string>
-    <string name="guide_refs_tatawwur_body">• Al-Mufradat by Al-Raghib Al-Asfahani\n• Al-Tahrir wa Al-Tanwir by Ibn Ashur</string>
-    <string name="guide_refs_furuq_title">Distinctions</string>
-    <string name="guide_refs_furuq_body">• Al-Furuq Al-Lughawiyyah by Abu Hilal Al-Askari\n• Embedded contrasts in Al-Mufradat by Al-Raghib\n• Nazm similarities: Durrat Al-Tanzil by Al-Iskafi • Al-Gharnati • Al-Samarrai</string>
+    <string name="guide_refs_title">Root-summary methodology — v3.0</string>
+    <string name="guide_refs_intro">Each root summary has three active sections only: Original meaning (hissi), Quranic semantic development (tatawwur), and Fine distinctions (furuq). Each section keeps its own references, alongside the auditing model and date. Quranic citations appear in tatawwur and furuq only, as [Surah: Ayah].</string>
+    <string name="guide_refs_hissi_title">Original meaning (hissi)</string>
+    <string name="guide_refs_hissi_body">• The comprehensive pre-Islamic Arabic meaning and its direct branches. The first line states the number of roots, the root pattern, the real usage restriction, and the decisive distinction from the nearest synonym.\n• Sources: Maqayis al-Lughah, Kitab al-Ayn, Al-Sihah, Al-Muhkam, Lisan al-Arab, Taj al-Arus, Lane\'s lexicon, and Asas al-Balaghah. Al-Furuq is used only for the first-line synonym distinction.\n• Quran, hadith, later juristic, doctrinal, eschatological, and tafsir material are excluded from this section.</string>
+    <string name="guide_refs_tatawwur_title">Quranic semantic development (tatawwur)</string>
+    <string name="guide_refs_tatawwur_body">• Connected prose paragraphs trace the word from its sensory meaning to social usage, then to Quranic abstraction and rhetorical function. Recurrent conceptual words use three stages; concrete names and rare words are treated according to their nature.\n• Sources: Al-Mufradat by Al-Raghib Al-Asfahani and Al-Tahrir wa Al-Tanwir by Ibn Ashur.\n• Citations: [Al-Mufradat], [Al-Tahrir wa Al-Tanwir: Surah: Ayah], and [Surah: Ayah].</string>
+    <string name="guide_refs_furuq_title">Fine distinctions (furuq)</string>
+    <string name="guide_refs_furuq_body">• Each word pair has its own block: the paired words, the semantic distinction, the rhetorical benefit, and one concise Quranic example when available.\n• Sources: Al-Furuq Al-Lughawiyyah by Abu Hilal Al-Askari, Al-Mufradat, Quranic structural similarities (Durrat Al-Tanzil / Malak al-Ta\u2019wil), and Al-Tahrir wa Al-Tanwir.\n• If no material exists: No independent material is available for this section in the approved sources.</string>
+    <string name="guide_refs_rules_title">Writing and acceptance rules</string>
+    <string name="guide_refs_rules_body">• hissi uses objective bullet points; tatawwur uses connected prose, not bullets; furuq uses independent pairwise blocks.\n• Sources appear in brackets at the end of the sentence. Vocalization is limited to roots, their derivatives, and words whose meaning or pattern could be confused.\n• Every active section is 30–8,000 characters, free of filler and invented evidence, and checked against the root archive before human approval.</string>
+    <string name="guide_refs_archive_title">Archived sections</string>
+    <string name="guide_refs_archive_body">tashrih, shabaka, summary_ar, and their references are disabled in v3.0. Their database columns and old values remain as a silent archive until the root is audited again; they are not written or checked under the new methodology.</string>
 
     <!-- Database setup -->
     <string name="db_setup_title">Database management</string>

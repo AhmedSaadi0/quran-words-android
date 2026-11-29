@@ -1,5 +1,6 @@
 package com.quranwords.ui.navigation
 
+import androidx.annotation.Keep
 import kotlinx.serialization.Serializable
 
 /**
@@ -17,6 +18,8 @@ data object SurahIndex
  * transition; `FromNext`/`FromPrev` mark an adjacent-surah switch so
  * `AppNavigation` plays the Telegram-style vertical slide instead.
  */
+// Navigation 2.8.9 resolves enum route arguments by serialized class name.
+@Keep
 @Serializable
 enum class SurahEnter { Normal, FromNext, FromPrev }
 

@@ -17,4 +17,7 @@ local.properties
 .env
 debug.keystore
 /app/release/*
-
+*.jks
+*.keystore
+*.pem
+key.properties

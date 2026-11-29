@@ -18,8 +18,8 @@ import androidx.compose.ui.unit.sp
 import com.quranwords.R
 import com.quranwords.ui.theme.ShapeLarge
 /**
- * References card for the morphology guide: AI root-summary sources from
- * ROOT_SUMMARY_METHODOLOGY.md (v2.1), grouped by the three semantic sections.
+ * Root-summary methodology v3.0 for the morphology guide: three active semantic
+ * sections, writing and acceptance rules, and the archived legacy sections.
  * All text comes from string resources (AR/EN); nothing is hardcoded.
  */
 @Composable
@@ -65,6 +65,16 @@ fun GuideReferencesCard(
                 titleRes = R.string.guide_refs_furuq_title,
                 bodyRes = R.string.guide_refs_furuq_body,
                 testTag = "guide_refs_furuq"
+            )
+            GuideReferenceSection(
+                titleRes = R.string.guide_refs_rules_title,
+                bodyRes = R.string.guide_refs_rules_body,
+                testTag = "guide_refs_rules"
+            )
+            GuideReferenceSection(
+                titleRes = R.string.guide_refs_archive_title,
+                bodyRes = R.string.guide_refs_archive_body,
+                testTag = "guide_refs_archive"
             )
         }
     }
