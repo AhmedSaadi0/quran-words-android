@@ -191,11 +191,13 @@ private fun ErrorState(state: SetupDownload.Error, onEvent: (SetupEvent) -> Unit
             fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
         Text(downloadErrorMessage(state.error), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-        Button(onClick = { onEvent(SetupEvent.StartDownload) },
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-            shape = ShapeSmall,
-            modifier = Modifier.fillMaxWidth().testTag("retry_download_button")) {
-            Text(stringResource(R.string.common_retry))
+        if (state.error != SetupError.APP_UPDATE_REQUIRED) {
+            Button(onClick = { onEvent(SetupEvent.StartDownload) },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                shape = ShapeSmall,
+                modifier = Modifier.fillMaxWidth().testTag("retry_download_button")) {
+                Text(stringResource(R.string.common_retry))
+            }
         }
     }
 }

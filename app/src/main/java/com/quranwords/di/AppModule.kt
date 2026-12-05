@@ -7,6 +7,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import com.quranwords.core.di.IoDispatcher
+import com.quranwords.core.util.BuildInfo
 import com.quranwords.data.remote.DatabaseDownloadManager
 import com.quranwords.data.remote.ManifestRemoteDataSource
 import com.quranwords.data.repository.DbUpdateRepositoryImpl
@@ -65,9 +66,10 @@ object AppModule {
     fun provideDbUpdateRepository(
         manifestSource: ManifestRemoteDataSource,
         preferences: UserPreferencesRepository,
-        downloadManager: DatabaseDownloadManager
+        downloadManager: DatabaseDownloadManager,
+        buildInfo: BuildInfo
     ): DbUpdateRepository {
-        return DbUpdateRepositoryImpl(manifestSource, preferences, downloadManager)
+        return DbUpdateRepositoryImpl(manifestSource, preferences, downloadManager, buildInfo)
     }
 
     @Provides

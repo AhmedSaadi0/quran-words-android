@@ -241,7 +241,7 @@
     <string name="ai_refs_label">المراجع</string>
     <string name="ai_section_expand">توسيع القسم</string>
     <string name="ai_section_collapse">طي القسم</string>
-    <string name="root_no_ai_summary">لا يوجد ملخص ذكي لهذا الجذر بعد</string>
+    <string name="root_no_ai_summary">لا توجد معانٍ محرَّرة لهذا الجذر بعد</string>
     <string name="tab_masadir">مصادر</string>
     <string name="tab_derivatives">مشتقات</string>
     <string name="tab_words">كلمات</string>
@@ -285,8 +285,6 @@
     <string name="guide_refs_furuq_body">• لكل زوج من الألفاظ كتلة مستقلة تضم المتقابلين والمائز الدلالي والثمرة البيانية ومثالاً قرآنياً موجزاً عند توافره.\n• المصادر: الفروق اللغوية لأبي هلال العسكري، والمفردات، والمتشابه النظمي (درة التنزيل / ملاك التأويل)، والتحرير والتنوير.\n• عند غياب المادة: لا تتوفر مادة مستقلة لهذا القسم في المصادر المعتمدة.</string>
     <string name="guide_refs_rules_title">قواعد الصياغة والاعتماد</string>
     <string name="guide_refs_rules_body">• يُكتب hissi نقاطاً موضوعية، وtatawwur نثراً مترابطاً بلا تعداد نقطي، وfuruq كتل تقابلية مستقلة.\n• تُدرج المصادر بين معقوفين في نهاية الجملة، ويقتصر التشكيل على الجذور ومشتقاتها والألفاظ التي قد يلتبس وزنها أو معناها.\n• يتراوح كل قسم نشط بين 30 و8000 حرف، وخالٍ من الحشو والأدلة المختلقة، ويُطابق أرشيف الجذر قبل التدقيق البشري واعتماده.</string>
-    <string name="guide_refs_archive_title">الأقسام المؤرشفة</string>
-    <string name="guide_refs_archive_body">أقسام tashrih وshabaka وsummary_ar ومراجعها معطّلة في الإصدار 3.0. تبقى أعمدتها وقيمها القديمة في قاعدة البيانات أرشيفاً صامتاً حتى إعادة تدقيق الجذر، ولا تُكتب أو تُفحص وفق المنهجية الجديدة.</string>
 
     <string name="db_setup_title">إدارة قاعدة البيانات</string>
     <string name="db_setup_heading">قاعدة بيانات كلمات القرآن</string>
@@ -327,21 +325,21 @@
     <string name="db_update_check_failed">تعذّر فحص تحديثات قاعدة البيانات: %1$s</string>
     <string name="db_speed_kbps">%1$d ك.ب/ث</string>
 
-    <string name="report_title">الإبلاغ عن الملخص الذكي</string>
+    <string name="report_title">الإبلاغ عن معنى محرَّر</string>
     <string name="report_root_template">الجذر: [ %1$s ]</string>
-    <string name="report_target">المعنى المُبلغ عنه</string>
-    <string name="report_no_summary">لا يوجد ملخص ذكي معروض لهذا الجذر — يمكنك الإبلاغ عن غيابه.</string>
+    <string name="report_target">القسم المُبلغ عنه</string>
+    <string name="report_no_summary">لا يوجد معنى محرَّر معروض لهذا الجذر — يمكنك الإبلاغ عن غيابه.</string>
     <string name="report_type_label">نوع البلاغ</string>
     <string name="report_type_incorrect">معنى خاطئ</string>
     <string name="report_type_incomplete">معنى ناقص</string>
     <string name="report_type_typo">خطأ إملائي</string>
     <string name="report_type_attribution">عزو خاطئ لكتاب</string>
     <string name="report_desc_label">اشرح المشكلة *</string>
-    <string name="report_desc_hint">مثال: الملخص يذكر أن الجذر يدل على الكتابة بينما السياق القرآني يدل على…</string>
+    <string name="report_desc_hint">مثال: القسم يذكر أن الجذر يدل على الكتابة بينما السياق القرآني يدل على…</string>
     <string name="report_desc_error">اشرح المشكلة بعشر أحرف على الأقل (%1$d/%2$d)</string>
     <string name="report_desc_count">%1$d/%2$d</string>
     <string name="report_suggest_label">التصحيح المقترح (اختياري)</string>
-    <string name="report_suggest_hint">مثال: الصواب أن الملخص يذكر…</string>
+    <string name="report_suggest_hint">مثال: الصواب أن القسم يذكر…</string>
     <string name="report_copied">تم نسخ نص البلاغ</string>
     <string name="report_copy">نسخ البلاغ</string>
     <string name="report_share_title">مشاركة البلاغ</string>
@@ -357,6 +355,7 @@
     <string name="dl_err_bad_pick">الملف المختار غير مكتمل أو ليس قاعدة البيانات الصحيحة</string>
     <string name="dl_err_import">حدث خطأ أثناء استيراد البيانات</string>
     <string name="dl_err_manifest">تعذر جلب معلومات الإصدار — تحقق من الاتصال ثم أعد الفحص</string>
+    <string name="dl_err_app_update">هذا الإصدار من التطبيق قديم — حدّث التطبيق أولًا ثم أعد المحاولة</string>
     <string name="dl_err_unknown">خطأ غير متوقع — أعد المحاولة</string>
 
     <string name="meanings_bar_title">معاني الجذر</string>
@@ -373,7 +372,7 @@
     <string name="a11y_mushaf_range">تحديد المدى حتى الآية %1$s</string>
     <string name="a11y_mushaf_ayat_range">الآيات %1$s–%2$s</string>
     <string name="a11y_mushaf_page_range">صفحة %1$s، الآيات %2$s–%3$s</string>
-    <string name="cd_copy_ai_summary">نسخ الملخص الذكي</string>
+    <string name="cd_copy_ai_summary">نسخ القسم</string>
     <string name="read_more">عرض المزيد</string>
     <string name="no_meanings_copy">لا توجد معانٍ للنسخ</string>
     <string name="no_meanings_share">لا توجد معانٍ للمشاركة</string>

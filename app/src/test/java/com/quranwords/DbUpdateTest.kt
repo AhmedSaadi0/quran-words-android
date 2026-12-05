@@ -5,6 +5,7 @@ import com.quranwords.data.remote.ManifestRemoteDataSource
 import com.quranwords.domain.model.DbInstalledVersion
 import com.quranwords.domain.model.DbReleaseInfo
 import com.quranwords.domain.model.DbUpdateState
+import com.quranwords.domain.model.requiresNewerApp
 import com.quranwords.domain.repository.DbCheckResult
 import com.quranwords.domain.repository.DbUpdateRepository
 import com.quranwords.domain.usecase.CheckDbUpdateUseCase
@@ -101,6 +102,17 @@ class DbUpdateTest {
         manifestSource().parseManifest(
             """{"latestVersionCode":0,"downloadUrl":"https://x/y.zip"}"""
         )
+    }
+
+    @Test
+    fun `min app version gates incompatible releases`() {
+        val gated = DbReleaseInfo(2, "v2", "https://x/y.zip", minAppVersionCode = 10)
+        assertTrue(gated.requiresNewerApp(9))
+        assertFalse(gated.requiresNewerApp(10))
+        assertFalse(gated.requiresNewerApp(11))
+
+        val open = DbReleaseInfo(2, "v2", "https://x/y.zip", minAppVersionCode = 0)
+        assertFalse(open.requiresNewerApp(1))
     }
 
     @Test

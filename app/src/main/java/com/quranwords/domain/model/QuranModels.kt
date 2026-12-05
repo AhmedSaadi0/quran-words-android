@@ -68,7 +68,6 @@ data class RootItem(
 
 data class RootDetail(
     val item: RootItem,
-    val aiSummary: String? = null,
     val aiModel: String? = null,
     val aiGeneratedAt: String? = null,
     val aiExtended: AiExtendedSummary = AiExtendedSummary(),
@@ -92,6 +91,22 @@ data class AiExtendedSummary(
     val furuq: AiExtendedSection = AiExtendedSection()
 ) {
     fun sections(): List<AiExtendedSection> = listOf(hissi, tatawwur, furuq)
+
+    /** Tag of the first non-blank section in display order, or null when empty. */
+    fun firstVisibleTag(): String? = when {
+        hissi.isNotBlank() -> "hissi"
+        tatawwur.isNotBlank() -> "tatawwur"
+        furuq.isNotBlank() -> "furuq"
+        else -> null
+    }
+
+    /** The section behind a tag used by copy/report events. */
+    fun section(tag: String): AiExtendedSection? = when (tag) {
+        "hissi" -> hissi
+        "tatawwur" -> tatawwur
+        "furuq" -> furuq
+        else -> null
+    }
 }
 
 data class RootMeaningModel(

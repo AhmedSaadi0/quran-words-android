@@ -13,6 +13,13 @@ data class DbReleaseInfo(
     val minAppVersionCode: Int = 0
 )
 
+/**
+ * True when this DB release is built for a newer app than [appVersionCode].
+ * A zero (or lower) minimum means the release is open to every app version.
+ */
+fun DbReleaseInfo.requiresNewerApp(appVersionCode: Int): Boolean =
+    minAppVersionCode > 0 && minAppVersionCode > appVersionCode
+
 data class DbInstalledVersion(
     val versionCode: Int = 0,
     val versionName: String = "",

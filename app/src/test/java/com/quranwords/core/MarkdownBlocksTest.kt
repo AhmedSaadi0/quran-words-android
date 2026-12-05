@@ -131,7 +131,7 @@ class MarkdownBlocksTest {
     fun `plain prose with blank lines still parses as one paragraph`() {
         // Degradation contract: blank lines alone are NOT Markdown, so a legacy
         // body keeps the single-`Text` path even when it is multi-paragraph.
-        // Real shape — 65 `summary_ar` rows carry `\n\n` with zero markers.
+        // Real shape — some legacy bodies carry `\n\n` with zero markers.
         val raw = "الفقرة الأولى.\n\nالفقرة الثانية."
 
         val blocks = MarkdownBlocks.parse(raw)

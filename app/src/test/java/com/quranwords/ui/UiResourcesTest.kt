@@ -40,7 +40,7 @@ class UiResourcesTest {
             "guide_refs_title", "guide_refs_intro", "guide_refs_hissi_title",
             "guide_refs_hissi_body", "guide_refs_tatawwur_title", "guide_refs_tatawwur_body",
             "guide_refs_furuq_title", "guide_refs_furuq_body", "guide_refs_rules_title",
-            "guide_refs_rules_body", "guide_refs_archive_title", "guide_refs_archive_body"
+            "guide_refs_rules_body"
         )
         keys.forEach { key ->
             assertTrue(key, File(resDir, "values/strings.xml").readText().contains("name=\"$key\""))

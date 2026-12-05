@@ -550,13 +550,12 @@ class QuranRepositoryImpl @Inject constructor(
                 var rootText = ""
                 var glossAr: String? = null
                 var glossEn: String? = null
-                var summaryAr: String? = null
                 var summaryModel: String? = null
                 var summaryGeneratedAt: String? = null
 
                 val rCursor = db.rawQuery(
                     """
-                    SELECT r.id, r.root, rg.gloss_ar, rg.gloss_en, ra.summary_ar, ra.model, ra.generated_at
+                    SELECT r.id, r.root, rg.gloss_ar, rg.gloss_en, ra.model, ra.generated_at
                     FROM roots r 
                     LEFT JOIN root_glosses rg ON rg.root_id = r.id
                     LEFT JOIN root_ai_summary ra ON ra.root_id = r.id
@@ -569,9 +568,8 @@ class QuranRepositoryImpl @Inject constructor(
                         rootText = it.getString(1) ?: ""
                         glossAr = it.getString(2)
                         glossEn = it.getString(3)
-                        summaryAr = it.getString(4)
-                        summaryModel = it.getString(5)
-                        summaryGeneratedAt = it.getString(6)
+                        summaryModel = it.getString(4)
+                        summaryGeneratedAt = it.getString(5)
                     }
                 }
 
@@ -716,7 +714,6 @@ class QuranRepositoryImpl @Inject constructor(
 
                     return@withContext RootDetail(
                         item = rootItem,
-                        aiSummary = summaryAr,
                         aiModel = summaryModel,
                         aiGeneratedAt = summaryGeneratedAt,
                         aiExtended = aiExtended,

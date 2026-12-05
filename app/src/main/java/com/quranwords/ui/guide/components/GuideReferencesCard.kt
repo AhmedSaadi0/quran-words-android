@@ -19,7 +19,7 @@ import com.quranwords.R
 import com.quranwords.ui.theme.ShapeLarge
 /**
  * Root-summary methodology v3.0 for the morphology guide: three active semantic
- * sections, writing and acceptance rules, and the archived legacy sections.
+ * sections plus writing and acceptance rules.
  * All text comes from string resources (AR/EN); nothing is hardcoded.
  */
 @Composable
@@ -70,11 +70,6 @@ fun GuideReferencesCard(
                 titleRes = R.string.guide_refs_rules_title,
                 bodyRes = R.string.guide_refs_rules_body,
                 testTag = "guide_refs_rules"
-            )
-            GuideReferenceSection(
-                titleRes = R.string.guide_refs_archive_title,
-                bodyRes = R.string.guide_refs_archive_body,
-                testTag = "guide_refs_archive"
             )
         }
     }

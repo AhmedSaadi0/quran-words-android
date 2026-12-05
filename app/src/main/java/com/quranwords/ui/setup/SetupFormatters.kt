@@ -16,6 +16,7 @@ internal fun downloadErrorMessage(error: SetupError): String = stringResource(
         SetupError.BAD_PICK -> R.string.dl_err_bad_pick
         SetupError.IMPORT_FAILED -> R.string.dl_err_import
         SetupError.MANIFEST_FAILED -> R.string.dl_err_manifest
+        SetupError.APP_UPDATE_REQUIRED -> R.string.dl_err_app_update
         SetupError.UNKNOWN -> R.string.dl_err_unknown
     }
 )

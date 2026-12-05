@@ -34,7 +34,7 @@ data class MeaningReportContent(
     val rootText: String,
     val rootId: Int?,
     val reportType: MeaningReportType,
-    /** اسم المصدر المقصود، مثل "لسان العرب" أو "الملخص الذكي". فارغ = كل المعاني. */
+    /** اسم المصدر المقصود، مثل "لسان العرب" أو "المعنى الأصلي". فارغ = كل المعاني. */
     val targetSource: String = "",
     /** مقتبس حرفي من المعنى المقصود (يُقلَّم تلقائيًا). */
     val targetQuote: String = "",

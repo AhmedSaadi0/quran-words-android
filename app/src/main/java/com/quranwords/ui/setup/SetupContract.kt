@@ -33,6 +33,7 @@ enum class SetupError {
     BAD_PICK,
     IMPORT_FAILED,
     MANIFEST_FAILED,
+    APP_UPDATE_REQUIRED,
     UNKNOWN
 }
 

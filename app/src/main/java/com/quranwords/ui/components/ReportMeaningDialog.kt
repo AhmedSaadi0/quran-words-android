@@ -38,8 +38,8 @@ import com.quranwords.ui.theme.ShapeSmall
 import com.quranwords.util.MeaningReportLimits
 import com.quranwords.util.MeaningReportType
 /**
- * حوار البلاغ عن الملخص الذكي: نوع البلاغ + وصف + تصحيح مقترح.
- * البلاغ مرتبط دائمًا بالمعنى المكتوب بالذكاء الاصطناعي (يُعرض للمراجعة أعلى النموذج)،
+ * حوار البلاغ عن المعنى المحرَّر: نوع البلاغ + وصف + تصحيح مقترح.
+ * البلاغ مرتبط دائمًا بأول قسم AI غير فارغ (يُعرض للمراجعة أعلى النموذج)،
  * ويُنتج نصًا غنيًا يُرسل عبر GitHub أو النسخ/المشاركة.
  *
  * Platform side-effects (clipboard, share sheet, browser) are hoisted to the
@@ -58,7 +58,8 @@ data class ReportMeaningUiState(
 @Composable
 fun ReportMeaningDialog(
     rootText: String,
-    aiSummary: String,
+    targetSource: String,
+    targetText: String,
     state: ReportMeaningUiState,
     onReportTypeChange: (MeaningReportType) -> Unit,
     onDescriptionChange: (String) -> Unit,
@@ -129,13 +130,21 @@ fun ReportMeaningDialog(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
                         )
+                        if (targetSource.isNotBlank()) {
+                            Text(
+                                text = targetSource,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                         Text(
-                            // aiSummary is Arabic reference data; only the empty fallback is chrome.
+                            // targetText is Arabic reference data; only the empty fallback is chrome.
                             // Markdown markers are stripped so the reported text is clean.
-                            text = remember(aiSummary) {
-                                aiSummary.takeIf { MarkdownBlocks.hasMarkdown(it) }
+                            text = remember(targetText) {
+                                targetText.takeIf { MarkdownBlocks.hasMarkdown(it) }
                                     ?.let { MarkdownBlocks.renderPlain(it) }
-                                    ?: aiSummary
+                                    ?: targetText
                             }.ifBlank { stringResource(R.string.report_no_summary) },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface

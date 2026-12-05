@@ -3,11 +3,13 @@ package com.quranwords.ui.setup
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.quranwords.core.util.BuildInfo
 import com.quranwords.domain.model.DbInstalledVersion
 import com.quranwords.domain.model.DbReleaseInfo
 import com.quranwords.domain.model.DownloadError
 import com.quranwords.domain.model.DownloadPhase
 import com.quranwords.domain.model.DownloadState
+import com.quranwords.domain.model.requiresNewerApp
 import com.quranwords.domain.repository.DatabaseDownloadRepository
 import com.quranwords.domain.repository.DbCheckResult
 import com.quranwords.domain.repository.DbUpdateRepository
@@ -25,7 +27,8 @@ import kotlinx.coroutines.launch
 class DatabaseSetupViewModel @Inject constructor(
     private val downloadRepository: DatabaseDownloadRepository,
     private val dbUpdateRepository: DbUpdateRepository,
-    private val quranRepository: QuranRepository
+    private val quranRepository: QuranRepository,
+    private val buildInfo: BuildInfo
 ) : ViewModel() {
 
     private val _download = MutableStateFlow<SetupDownload>(
@@ -105,6 +108,10 @@ class DatabaseSetupViewModel @Inject constructor(
     fun startDownload() {
         viewModelScope.launch {
             val info = resolveReleaseForDownload() ?: return@launch
+            if (info.requiresNewerApp(buildInfo.appVersionCode)) {
+                _download.value = SetupDownload.Error(SetupError.APP_UPDATE_REQUIRED, null)
+                return@launch
+            }
             downloadRepository.downloadRelease(info).collectLatest { state ->
                 _download.value = state.toUi()
                 if (state is DownloadState.Completed && state.versionCode > 0) {

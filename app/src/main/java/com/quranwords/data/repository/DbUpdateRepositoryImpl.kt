@@ -1,11 +1,13 @@
 package com.quranwords.data.repository
 
+import com.quranwords.core.util.BuildInfo
 import com.quranwords.core.util.DatabaseConstants
 import com.quranwords.data.remote.DatabaseDownloadManager
 import com.quranwords.data.remote.ManifestRemoteDataSource
 import com.quranwords.domain.model.DbInstalledVersion
 import com.quranwords.domain.model.DbReleaseInfo
 import com.quranwords.domain.model.DbUpdateState
+import com.quranwords.domain.model.requiresNewerApp
 import com.quranwords.domain.repository.DbCheckResult
 import com.quranwords.domain.repository.UserPreferencesRepository
 import com.quranwords.domain.repository.DbUpdateRepository
@@ -15,7 +17,8 @@ import javax.inject.Inject
 class DbUpdateRepositoryImpl @Inject constructor(
     private val manifestSource: ManifestRemoteDataSource,
     private val preferences: UserPreferencesRepository,
-    private val downloadManager: DatabaseDownloadManager
+    private val downloadManager: DatabaseDownloadManager,
+    private val buildInfo: BuildInfo
 ) : DbUpdateRepository {
 
     override suspend fun getInstalledVersion(): DbInstalledVersion {
@@ -82,6 +85,10 @@ class DbUpdateRepositoryImpl @Inject constructor(
             return DbCheckResult.Success(DbUpdateState.NoLocalDb)
         }
         if (latest.versionCode <= installed.versionCode) {
+            return DbCheckResult.Success(DbUpdateState.UpToDate)
+        }
+        // Old app builds must not install a corpus they cannot read.
+        if (latest.requiresNewerApp(buildInfo.appVersionCode)) {
             return DbCheckResult.Success(DbUpdateState.UpToDate)
         }
         if (getDismissedVersionCode() >= latest.versionCode) {

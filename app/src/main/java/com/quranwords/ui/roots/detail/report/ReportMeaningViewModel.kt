@@ -18,8 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * نموذج البلاغ عن الملخص الذكي: حالة خفيفة لحوار واحد (نوع + نصوص).
- * الهدف ثابت دائمًا: المعنى المكتوب بالذكاء الاصطناعي.
+ * نموذج البلاغ عن المعنى المحرَّر: حالة خفيفة لحوار واحد (نوع + نصوص).
+ * الهدف هو أول قسم غير فارغ (المعنى الأصلي ثم التطور ثم الفروق).
  * التحقق وبناء المحتوى دوال خالصة في util لتبقى قابلة للاختبار دون إطار أندرويد.
  * Platform facts come from injected [BuildInfo] — testable without Android.
  */
@@ -28,10 +28,6 @@ class ReportMeaningViewModel @Inject constructor(
     private val dbUpdateRepository: DbUpdateRepository,
     private val buildInfo: BuildInfo
 ) : ViewModel() {
-
-    companion object {
-        const val AI_SUMMARY_SOURCE = "الملخص الذكي"
-    }
 
     private val _reportType = MutableStateFlow(MeaningReportType.INCORRECT)
     val reportType: StateFlow<MeaningReportType> = _reportType.asStateFlow()
@@ -84,15 +80,16 @@ class ReportMeaningViewModel @Inject constructor(
     fun buildContent(
         rootText: String,
         rootId: Int?,
-        aiSummary: String,
+        targetSource: String,
+        targetQuote: String,
         samples: List<ReportAyahSample>
     ): MeaningReportContent {
         return MeaningReportContent(
             rootText = rootText,
             rootId = rootId,
             reportType = _reportType.value,
-            targetSource = AI_SUMMARY_SOURCE,
-            targetQuote = aiSummary.trim(),
+            targetSource = targetSource,
+            targetQuote = targetQuote.trim(),
             description = _description.value.trim(),
             suggestion = _suggestion.value.trim(),
             samples = samples,

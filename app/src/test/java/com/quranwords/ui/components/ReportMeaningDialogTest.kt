@@ -29,7 +29,8 @@ class ReportMeaningDialogTest {
             MyApplicationTheme {
                 ReportMeaningDialog(
                     rootText = "كتب",
-                    aiSummary = "ملخص",
+                    targetSource = "المعنى الأصلي",
+                    targetText = "نص محرَّر",
                     state = ReportMeaningUiState(
                         reportType = MeaningReportType.INCORRECT,
                         description = "وصف",

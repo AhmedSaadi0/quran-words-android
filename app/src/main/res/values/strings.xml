@@ -273,7 +273,7 @@
     <string name="ai_refs_label">References</string>
     <string name="ai_section_expand">Expand section</string>
     <string name="ai_section_collapse">Collapse section</string>
-    <string name="root_no_ai_summary">No AI summary for this root yet</string>
+    <string name="root_no_ai_summary">No generated meanings for this root yet</string>
     <string name="tab_masadir">Masadirs</string>
     <string name="tab_derivatives">Derivatives</string>
     <string name="tab_words">Words</string>
@@ -319,8 +319,6 @@
     <string name="guide_refs_furuq_body">• Each word pair has its own block: the paired words, the semantic distinction, the rhetorical benefit, and one concise Quranic example when available.\n• Sources: Al-Furuq Al-Lughawiyyah by Abu Hilal Al-Askari, Al-Mufradat, Quranic structural similarities (Durrat Al-Tanzil / Malak al-Ta\u2019wil), and Al-Tahrir wa Al-Tanwir.\n• If no material exists: No independent material is available for this section in the approved sources.</string>
     <string name="guide_refs_rules_title">Writing and acceptance rules</string>
     <string name="guide_refs_rules_body">• hissi uses objective bullet points; tatawwur uses connected prose, not bullets; furuq uses independent pairwise blocks.\n• Sources appear in brackets at the end of the sentence. Vocalization is limited to roots, their derivatives, and words whose meaning or pattern could be confused.\n• Every active section is 30–8,000 characters, free of filler and invented evidence, and checked against the root archive before human approval.</string>
-    <string name="guide_refs_archive_title">Archived sections</string>
-    <string name="guide_refs_archive_body">tashrih, shabaka, summary_ar, and their references are disabled in v3.0. Their database columns and old values remain as a silent archive until the root is audited again; they are not written or checked under the new methodology.</string>
 
     <!-- Database setup -->
     <string name="db_setup_title">Database management</string>
@@ -363,21 +361,21 @@
     <string name="db_speed_kbps">%1$d KB/s</string>
 
     <!-- Meaning report dialog (issue body itself stays bilingual by design) -->
-    <string name="report_title">Report AI summary</string>
+    <string name="report_title">Report generated meaning</string>
     <string name="report_root_template">Root: [ %1$s ]</string>
-    <string name="report_target">Reported meaning</string>
-    <string name="report_no_summary">No AI summary shown for this root — you can report its absence.</string>
+    <string name="report_target">Reported section</string>
+    <string name="report_no_summary">No generated meaning shown for this root — you can report its absence.</string>
     <string name="report_type_label">Report type</string>
     <string name="report_type_incorrect">Incorrect meaning</string>
     <string name="report_type_incomplete">Incomplete meaning</string>
     <string name="report_type_typo">Typo</string>
     <string name="report_type_attribution">Wrong book attribution</string>
     <string name="report_desc_label">Describe the problem *</string>
-    <string name="report_desc_hint">E.g. the summary says the root means writing while the Quranic context means…</string>
+    <string name="report_desc_hint">E.g. the section says the root means writing while the Quranic context means…</string>
     <string name="report_desc_error">Describe the problem in at least ten characters (%1$d/%2$d)</string>
     <string name="report_desc_count">%1$d/%2$d</string>
     <string name="report_suggest_label">Suggested correction (optional)</string>
-    <string name="report_suggest_hint">E.g. the summary should say…</string>
+    <string name="report_suggest_hint">E.g. the section should say…</string>
     <string name="report_copied">Report text copied</string>
     <string name="report_copy">Copy report</string>
     <string name="report_share_title">Share report</string>
@@ -394,6 +392,7 @@
     <string name="dl_err_bad_pick">Selected file is incomplete or not the right database</string>
     <string name="dl_err_import">Error while importing data</string>
     <string name="dl_err_manifest">Could not fetch version info — check connection and retry</string>
+    <string name="dl_err_app_update">This app version is too old — update the app first, then retry</string>
     <string name="dl_err_unknown">Unexpected error — please retry</string>
 
     <!-- Meanings copy/share -->
@@ -411,7 +410,7 @@
     <string name="a11y_mushaf_range">Select range through ayah %1$s</string>
     <string name="a11y_mushaf_ayat_range">Ayat %1$s–%2$s</string>
     <string name="a11y_mushaf_page_range">Page %1$s, ayat %2$s–%3$s</string>
-    <string name="cd_copy_ai_summary">Copy AI summary</string>
+    <string name="cd_copy_ai_summary">Copy section</string>
     <string name="read_more">Read more</string>
     <string name="no_meanings_copy">No meanings to copy</string>
     <string name="no_meanings_share">No meanings to share</string>
