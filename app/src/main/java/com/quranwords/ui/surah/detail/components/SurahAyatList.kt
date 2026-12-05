@@ -41,6 +41,7 @@ fun SurahAyatList(
     selectedAyahs: Set<AyahRef>,
     listState: LazyListState,
     wordInteraction: WordInteractionCallbacks,
+    swapWordGestures: Boolean,
     onToggleSelection: (AyahRef) -> Unit,
     onEnterSelection: (AyahRef) -> Unit,
     modifier: Modifier = Modifier,
@@ -53,7 +54,6 @@ fun SurahAyatList(
     bookmarkedAyahs: Set<AyahRef> = emptySet(),
     pulseAyah: AyahRef? = null,
     onPulseDone: () -> Unit = {},
-    activeWordAction: WordActionTarget? = null,
     surah: com.quranwords.domain.model.Surah? = null
 ) {
     val groups = remember(ayat) { groupAyatByPage(ayat) }
@@ -118,7 +118,7 @@ fun SurahAyatList(
                         pulseAyah = pulseAyah,
                         onPulseDone = onPulseDone,
                         wordInteraction = wordInteraction,
-                        activeWordAction = activeWordAction,
+                        swapWordGestures = swapWordGestures,
                         onToggleSelection = onToggleSelection,
                         onEnterSelection = onEnterSelection
                     )

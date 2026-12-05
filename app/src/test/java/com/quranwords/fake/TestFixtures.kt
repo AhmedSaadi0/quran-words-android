@@ -32,6 +32,7 @@ class FakeUserPreferences(
     val fontSizeState = MutableStateFlow(24f)
     val pillTransparencyState = MutableStateFlow(0.4f)
     val readingModeState = MutableStateFlow(0)
+    val swapWordGesturesState = MutableStateFlow(false)
     val quranFontKeyState = MutableStateFlow("kfgqpc_hafs_1441")
     val darkModeState = MutableStateFlow(0)
     val dynamicColorState = MutableStateFlow(false)
@@ -44,6 +45,7 @@ class FakeUserPreferences(
     override val fontSize: Flow<Float> = fontSizeState
     override val pillTransparency: Flow<Float> = pillTransparencyState
     override val readingMode: Flow<Int> = readingModeState
+    override val swapWordGestures: Flow<Boolean> = swapWordGesturesState
     override val quranFontKey: Flow<String> = quranFontKeyState
     override val darkModeSetting: Flow<Int> = darkModeState
     override val dynamicColorEnabled: Flow<Boolean> = dynamicColorState
@@ -70,6 +72,10 @@ class FakeUserPreferences(
 
     override suspend fun setReadingMode(mode: Int) {
         readingModeState.value = mode
+    }
+
+    override suspend fun setSwapWordGestures(swapped: Boolean) {
+        swapWordGesturesState.value = swapped
     }
 
     override suspend fun setQuranFontKey(key: String) {

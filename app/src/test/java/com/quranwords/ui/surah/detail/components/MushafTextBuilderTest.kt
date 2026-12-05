@@ -29,12 +29,10 @@ class MushafTextBuilderTest {
             includeAnnotations = true,
             selectedAyahs = setOf(AyahRef(2, 1)),
             bookmarkedAyahs = setOf(AyahRef(3, 1)),
-            focusedWordId = 11,
             endMarkerColor = androidx.compose.ui.graphics.Color.Red,
             bookmarkMarkerColor = androidx.compose.ui.graphics.Color.Blue,
             selectionBackground = androidx.compose.ui.graphics.Color.Green,
-            bookmarkBackground = androidx.compose.ui.graphics.Color.Yellow,
-            wordFocusHighlight = androidx.compose.ui.graphics.Color.Gray
+            bookmarkBackground = androidx.compose.ui.graphics.Color.Yellow
         )
 
         val rendered = buildMushafAnnotatedString(ayat, 24f, options)
@@ -61,12 +59,10 @@ class MushafTextBuilderTest {
                     includeAnnotations = true,
                     selectedAyahs = setOf(AyahRef(ayat.first().surah, ayat.first().ayah)),
                     bookmarkedAyahs = setOf(AyahRef(ayat.last().surah, ayat.last().ayah)),
-                    focusedWordId = ayat.first().words.firstOrNull()?.wordAyahId,
                     endMarkerColor = androidx.compose.ui.graphics.Color.Red,
                     bookmarkMarkerColor = androidx.compose.ui.graphics.Color.Blue,
                     selectionBackground = androidx.compose.ui.graphics.Color.Green,
-                    bookmarkBackground = androidx.compose.ui.graphics.Color.Yellow,
-                    wordFocusHighlight = androidx.compose.ui.graphics.Color.Gray
+                    bookmarkBackground = androidx.compose.ui.graphics.Color.Yellow
                 )
             )
             assertEquals(mushafBlockLayoutText(ayat, 24f).text, plain.text)

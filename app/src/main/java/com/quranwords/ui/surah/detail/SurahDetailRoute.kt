@@ -62,10 +62,6 @@ fun SurahDetailRoute(
 
     fun onEvent(event: SurahDetailEvent) {
         when (event) {
-            is SurahDetailEvent.CopyWord -> {
-                shareHandler.copyImmediate(event.text, context.getString(R.string.copied_text))
-                // The toolbar already dismissed itself and cleared the highlight.
-            }
             SurahDetailEvent.CopySelection -> scope.launch {
                 when (val result = viewModel.getFormattedSelection()) {
                     is Result.Success -> if (result.data.isNotBlank()) {

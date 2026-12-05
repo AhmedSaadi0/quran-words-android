@@ -60,7 +60,7 @@ internal fun SurahPagesPager(
     pulseAyah: AyahRef?,
     onPulseDone: () -> Unit,
     wordInteraction: WordInteractionCallbacks,
-    activeWordAction: WordActionTarget?,
+    swapWordGestures: Boolean,
     pendingPage: Int?,
     onPageChanged: (Int) -> Unit,
     onRetryPage: (Int) -> Unit,
@@ -125,7 +125,7 @@ internal fun SurahPagesPager(
                 pulseAyah = pulseAyah,
                 onPulseDone = onPulseDone,
                 wordInteraction = wordInteraction,
-                activeWordAction = activeWordAction,
+                swapWordGestures = swapWordGestures,
                 onToggleSelection = onToggleSelection,
                 onEnterSelection = onEnterSelection
             )
@@ -147,7 +147,7 @@ private fun SurahMushafPage(
     pulseAyah: AyahRef?,
     onPulseDone: () -> Unit,
     wordInteraction: WordInteractionCallbacks,
-    activeWordAction: WordActionTarget?,
+    swapWordGestures: Boolean,
     onToggleSelection: (AyahRef) -> Unit,
     onEnterSelection: (AyahRef) -> Unit
 ) {
@@ -228,7 +228,7 @@ private fun SurahMushafPage(
                             pulseAyah = pulseAyah,
                             onPulseDone = onPulseDone,
                             wordInteraction = wordInteraction,
-                            activeWordAction = activeWordAction,
+                            swapWordGestures = swapWordGestures,
                             onToggleSelection = onToggleSelection,
                             onEnterSelection = onEnterSelection
                         )

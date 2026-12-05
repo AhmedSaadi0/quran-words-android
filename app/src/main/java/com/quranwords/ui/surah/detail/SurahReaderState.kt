@@ -6,7 +6,6 @@ import com.quranwords.domain.model.Ayah
 import com.quranwords.domain.model.AiExtendedSummary
 import com.quranwords.domain.model.Surah
 import com.quranwords.domain.model.WordToken
-import com.quranwords.ui.surah.detail.components.WordActionTarget
 import com.quranwords.ui.theme.QuranFont
 
 internal const val KEY_INITIAL_IMMERSIVE = "initialImmersive"
@@ -18,7 +17,8 @@ internal const val PREFETCH_RADIUS = 2
 internal data class ReaderPrefsA(
     val fontSize: Float,
     val quranFont: QuranFont,
-    val bookmarks: Set<String>
+    val bookmarks: Set<String>,
+    val swapWordGestures: Boolean
 )
 
 /** Everything resolved during initial Load, emitted in one atomic update. */
@@ -48,7 +48,6 @@ internal data class ReaderCoreState(
     val isLoading: Boolean = true,
     val selectedWord: WordToken? = null,
     val selectedWordAyah: Ayah? = null,
-    val wordAction: WordActionTarget? = null,
     val pendingPage: Int? = null,
     val fontSheetVisible: Boolean = false,
     val aiExtended: AiExtendedSummary? = null,

@@ -1,5 +1,6 @@
 package com.quranwords.ui.surah.detail.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -7,10 +8,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -48,6 +52,10 @@ import com.quranwords.ui.theme.QuranFont
  *      (default) or mushaf-style book pages flipped right/left. Persisted
  *      via the preferences pipeline.
  *
+ *  (d) **Touch gestures** — swaps the single tap (chrome) and long press
+ *      (word root card) on words; the ayah-number long press always selects.
+ *      Persisted via the preferences pipeline.
+ *
  * The caller composes this behind `if (showFontSheet)` so it leaves the
  * composition tree entirely once dismissed — no hidden sheet state lingers.
  */
@@ -58,9 +66,11 @@ fun FontSizeSheet(
     quranFont: QuranFont,
     pillTransparency: Float,
     readingMode: Int,
+    swapWordGestures: Boolean,
     onFontSizeChange: (Float) -> Unit,
     onPillTransparencyChange: (Float) -> Unit,
     onReadingModeChange: (Int) -> Unit,
+    onSwapWordGesturesChange: (Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -72,6 +82,7 @@ fun FontSizeSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -191,7 +202,78 @@ fun FontSizeSheet(
                 )
             }
 
+            // Touch gestures — how a press on a word splits between opening
+            // the root card and toggling the chrome. Each option spells out
+            // both halves so the choice is readable without guessing.
+            Text(
+                text = stringResource(R.string.reading_gestures_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = stringResource(R.string.reading_gestures_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            GestureOptionRow(
+                title = stringResource(R.string.reading_gestures_default_title),
+                description = stringResource(R.string.reading_gestures_default_desc),
+                selected = !swapWordGestures,
+                onClick = { onSwapWordGesturesChange(false) },
+                tag = "reader_gestures_default_option"
+            )
+            GestureOptionRow(
+                title = stringResource(R.string.reading_gestures_swap_title),
+                description = stringResource(R.string.reading_gestures_swap_desc),
+                selected = swapWordGestures,
+                onClick = { onSwapWordGesturesChange(true) },
+                tag = "reader_gestures_swap_option"
+            )
+            Text(
+                text = stringResource(R.string.reading_gestures_ayah_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
             Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun GestureOptionRow(
+    title: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

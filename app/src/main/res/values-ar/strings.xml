@@ -110,6 +110,13 @@
     <string name="reading_mode_hint">اقرأ السورة تدفقًا متواصلًا بالنزول، أو قلّب صفحات المصحف يمينًا ويسارًا كالكتاب الورقي.</string>
     <string name="reading_mode_scroll">تمرير</string>
     <string name="reading_mode_pages">صفحات</string>
+    <string name="reading_gestures_title">إيماءات اللمس</string>
+    <string name="reading_gestures_hint">اختر ما يحدث عند الضغط على كلمة في المصحف.</string>
+    <string name="reading_gestures_default_title">الافتراضي</string>
+    <string name="reading_gestures_default_desc">الضغطة العادية تُظهر وتُخفي الشريط العلوي (ملء الشاشة). والضغط المطول على الكلمة يفتح بطاقة الجذر والتصريف.</string>
+    <string name="reading_gestures_swap_title">معكوس</string>
+    <string name="reading_gestures_swap_desc">الضغطة العادية على الكلمة تفتح بطاقة الجذر والتصريف. والضغط المطول يُظهر ويُخفي الشريط العلوي.</string>
+    <string name="reading_gestures_ayah_note">الضغط المطول على رقم الآية يحدد الآية في كلا الخيارين.</string>
 
     <string name="surah_switch_next_hint">التالي: سورة %1$s</string>
     <string name="surah_switch_prev_hint">السابق: سورة %1$s</string>
@@ -359,15 +366,13 @@
     <string name="copy_failed">تعذّر النسخ، يُرجى المحاولة مرة أخرى</string>
     <string name="share_failed">تعذّرت المشاركة، يُرجى المحاولة مرة أخرى</string>
     <string name="no_browser">لا يوجد متصفح لفتح هذا الرابط</string>
-    <!-- Long-press word action toolbar -->
+    <!-- Word root action -->
     <string name="word_action_root">الجذر والتصريف</string>
     <string name="a11y_ayah_saved_suffix"> (محفوظة)</string>
     <string name="a11y_mushaf_ayah">الآية %1$s%2$s</string>
     <string name="a11y_mushaf_range">تحديد المدى حتى الآية %1$s</string>
     <string name="a11y_mushaf_ayat_range">الآيات %1$s–%2$s</string>
     <string name="a11y_mushaf_page_range">صفحة %1$s، الآيات %2$s–%3$s</string>
-    <string name="word_action_select_ayah">تحديد الآية كاملة</string>
-    <string name="word_action_copy">نسخ الكلمة</string>
     <string name="cd_copy_ai_summary">نسخ الملخص الذكي</string>
     <string name="read_more">عرض المزيد</string>
     <string name="no_meanings_copy">لا توجد معانٍ للنسخ</string>

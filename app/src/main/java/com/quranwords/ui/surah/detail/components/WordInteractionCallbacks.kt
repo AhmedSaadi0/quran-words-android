@@ -5,11 +5,8 @@ import com.quranwords.domain.model.WordToken
 
 /** Shared gesture seam passed from the screen to both reading modes. */
 data class WordInteractionCallbacks(
-    /** TalkBack-only: opens the morphology sheet for this exact word/ayah. */
+    /** Opens the word's root & morphology sheet (tap or long press per user preference). */
     val onOpenWord: (WordToken, Ayah) -> Unit,
-    val onWordLongPressed: (WordActionTarget) -> Unit,
-    /** Single tap outside selection mode: toggle the reading chrome. */
-    val onToggleChrome: () -> Unit,
-    val onDismissWordAction: () -> Unit,
-    val onCopyWord: (String) -> Unit
+    /** Toggles the reading chrome (the other half of the same preference). */
+    val onToggleChrome: () -> Unit
 )

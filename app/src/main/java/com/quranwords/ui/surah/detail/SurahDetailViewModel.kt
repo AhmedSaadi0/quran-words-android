@@ -61,14 +61,17 @@ class SurahDetailViewModel @Inject constructor(
     private val fontState = MutableStateFlow(FontSizePreference.DEFAULT)
     private val pillTransparencyState = MutableStateFlow(PillTransparencyPreference.DEFAULT)
     private val pageModeState = MutableStateFlow(ReadingModePreference.DEFAULT)
+    private val swapWordGesturesState = MutableStateFlow(false)
     private val quranFontState = MutableStateFlow(QuranFont.KFGQPC_HAFS_1441)
     private val bookmarkAyahState = MutableStateFlow<Set<String>>(emptySet())
     private val dbReadyState = MutableStateFlow(repository.isDatabaseReady())
 
     /** Single authoritative state for the reader (P2-1/P2-2). */
     val uiState: StateFlow<SurahDetailUiState> = run {
-        val prefsFlow = combine(fontState, quranFontState, bookmarkAyahState) { size, font, bookmarks ->
-            ReaderPrefsA(size, font, bookmarks)
+        val prefsFlow = combine(
+            fontState, quranFontState, bookmarkAyahState, swapWordGesturesState
+        ) { size, font, bookmarks, swap ->
+            ReaderPrefsA(size, font, bookmarks, swap)
         }
         combine(prefsFlow, dbReadyState, pillTransparencyState, pageModeState, _core) {
                 prefs, dbReady, pill, mode, state ->
@@ -88,7 +91,6 @@ class SurahDetailViewModel @Inject constructor(
                 isLoading = state.isLoading,
                 selectedWord = state.selectedWord,
                 selectedWordAyah = state.selectedWordAyah,
-                wordAction = state.wordAction,
                 pendingPage = state.pendingPage,
                 fontSheetVisible = state.fontSheetVisible,
                 aiExtended = state.aiExtended,
@@ -104,7 +106,8 @@ class SurahDetailViewModel @Inject constructor(
                 bookmarkedAyat = prefs.bookmarks,
                 isDbReady = dbReady,
                 pillTransparency = pill,
-                readingMode = mode
+                readingMode = mode,
+                swapWordGestures = prefs.swapWordGestures
             )
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SurahDetailUiState())
@@ -113,6 +116,7 @@ class SurahDetailViewModel @Inject constructor(
         viewModelScope.launch { preferences.fontSize.collectLatest { fontState.value = it } }
         viewModelScope.launch { preferences.pillTransparency.collectLatest { pillTransparencyState.value = it } }
         viewModelScope.launch { preferences.readingMode.collectLatest { pageModeState.value = it } }
+        viewModelScope.launch { preferences.swapWordGestures.collectLatest { swapWordGesturesState.value = it } }
         viewModelScope.launch { preferences.quranFontKey.collectLatest { quranFontState.value = QuranFont.fromKey(it) } }
         viewModelScope.launch { preferences.bookmarkedAyat.collectLatest { bookmarkAyahState.value = it } }
     }
@@ -120,13 +124,11 @@ class SurahDetailViewModel @Inject constructor(
         when (event) {
             is SurahDetailEvent.Load -> loadSurah(event.surahId, event.targetAyah, event.immediate)
             is SurahDetailEvent.WordSelected -> selectWord(event.word, event.ayah)
-            is SurahDetailEvent.CopyWord -> Unit // platform event: Route owns ShareHandler
             is SurahDetailEvent.SetImmersive -> {
                 _core.update { it.copy(isImmersive = event.value) }
                 savedStateHandle[KEY_IMMERSIVE_STATE] = event.value
             }
             is SurahDetailEvent.SetPulseAyah -> _core.update { it.copy(pulseAyah = event.ref) }
-            is SurahDetailEvent.SetWordAction -> _core.update { it.copy(wordAction = event.target) }
             is SurahDetailEvent.SetPendingPage -> {
                 _core.update { it.copy(pendingPage = event.page) }
                 if (event.page == null) savedStateHandle.remove<Int>(KEY_PENDING_PAGE)
@@ -151,6 +153,8 @@ class SurahDetailViewModel @Inject constructor(
                 }
             is SurahDetailEvent.SetReadingMode ->
                 viewModelScope.launch { preferences.setReadingMode(ReadingModePreference.fromValue(event.mode)) }
+            is SurahDetailEvent.SetSwapWordGestures ->
+                viewModelScope.launch { preferences.setSwapWordGestures(event.swapped) }
             is SurahDetailEvent.EnterSelection -> _core.update { it.copy(selection = it.selection.enter(event.ref)) }
             is SurahDetailEvent.ToggleAyahSelection -> _core.update { it.copy(selection = it.selection.toggle(event.ref)) }
             is SurahDetailEvent.RangeSelect -> _core.update { it.copy(selection = it.selection.rangeTo(event.ref)) }

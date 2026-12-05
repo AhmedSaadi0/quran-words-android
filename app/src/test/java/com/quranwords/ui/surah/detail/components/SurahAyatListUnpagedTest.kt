@@ -36,11 +36,9 @@ class SurahAyatListUnpagedTest {
                     listState = rememberLazyListState(),
                     wordInteraction = WordInteractionCallbacks(
                         onOpenWord = { _, _ -> },
-                        onWordLongPressed = { },
-                        onToggleChrome = { },
-                        onDismissWordAction = { },
-                        onCopyWord = { }
+                        onToggleChrome = { }
                     ),
+                    swapWordGestures = false,
                     onToggleSelection = { },
                     onEnterSelection = { }
                 )

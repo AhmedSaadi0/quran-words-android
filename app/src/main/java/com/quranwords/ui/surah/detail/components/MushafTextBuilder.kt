@@ -25,17 +25,15 @@ internal data class MushafTextOptions(
     val includeAnnotations: Boolean = false,
     val selectedAyahs: Set<AyahRef> = emptySet(),
     val bookmarkedAyahs: Set<AyahRef> = emptySet(),
-    val focusedWordId: Int? = null,
     val endMarkerColor: Color? = null,
     val bookmarkMarkerColor: Color? = null,
     val selectionBackground: Color? = null,
-    val bookmarkBackground: Color? = null,
-    val wordFocusHighlight: Color? = null
+    val bookmarkBackground: Color? = null
 )
 
 /**
- * Single source of truth for mushaf characters. Selection/bookmark/focus
- * styles and hit-test annotations are opt-in; the character stream and the
+ * Single source of truth for mushaf characters. Selection/bookmark styles and
+ * hit-test annotations are opt-in; the character stream and the
  * layout-affecting marker style are always identical.
  */
 internal fun buildMushafAnnotatedString(
@@ -58,9 +56,6 @@ internal fun buildMushafAnnotatedString(
                 append(sanitizeUthmanicText(word.text))
                 if (options.includeAnnotations) {
                     addStringAnnotation(FLOW_WORD_TAG, word.wordAyahId.toString(), wordStart, length)
-                }
-                if (options.focusedWordId == word.wordAyahId && options.wordFocusHighlight != null) {
-                    addStyle(SpanStyle(background = options.wordFocusHighlight), wordStart, length)
                 }
             }
         } else {

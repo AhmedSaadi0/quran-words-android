@@ -35,9 +35,11 @@ internal fun ReaderSheets(
             quranFont = uiState.quranFont,
             pillTransparency = uiState.pillTransparency,
             readingMode = uiState.readingMode,
+            swapWordGestures = uiState.swapWordGestures,
             onFontSizeChange = { onEvent(SurahDetailEvent.SetFontSize(it)) },
             onPillTransparencyChange = { onEvent(SurahDetailEvent.SetPillTransparency(it)) },
             onReadingModeChange = { onEvent(SurahDetailEvent.SetReadingMode(it)) },
+            onSwapWordGesturesChange = { onEvent(SurahDetailEvent.SetSwapWordGestures(it)) },
             onDismiss = { onEvent(SurahDetailEvent.SetFontSheetVisible(false)) }
         )
     }

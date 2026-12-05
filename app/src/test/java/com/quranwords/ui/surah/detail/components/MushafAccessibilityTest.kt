@@ -34,8 +34,8 @@ class MushafAccessibilityTest {
         )
         val group = AyahFlowGroup("1:1", 1, listOf(ayah), 0)
         val callbacks = WordInteractionCallbacks(
-            onOpenWord = { _, _ -> }, onWordLongPressed = {},
-            onToggleChrome = {}, onDismissWordAction = {}, onCopyWord = {}
+            onOpenWord = { _, _ -> },
+            onToggleChrome = {}
         )
         val captured = mutableListOf<Any>()
 

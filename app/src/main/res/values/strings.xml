@@ -129,6 +129,13 @@
     <string name="reading_mode_hint">Read a surah as one continuous flow or flip through its mushaf pages like a paper book.</string>
     <string name="reading_mode_scroll">Scroll</string>
     <string name="reading_mode_pages">Pages</string>
+    <string name="reading_gestures_title">Touch gestures</string>
+    <string name="reading_gestures_hint">Choose what happens when you press a word in the mushaf.</string>
+    <string name="reading_gestures_default_title">Default</string>
+    <string name="reading_gestures_default_desc">A normal tap shows or hides the top bar (full screen). A long press on a word opens the root &amp; morphology card.</string>
+    <string name="reading_gestures_swap_title">Swapped</string>
+    <string name="reading_gestures_swap_desc">A normal tap on a word opens the root &amp; morphology card. A long press shows or hides the top bar.</string>
+    <string name="reading_gestures_ayah_note">Long-pressing an ayah number selects that ayah in both options.</string>
 
     <!-- Adjacent-surah switch edge hint (%1$s = surah name, Arabic reference data) -->
     <string name="surah_switch_next_hint">Next: Surah %1$s</string>
@@ -397,15 +404,13 @@
     <string name="copy_failed">Could not copy — please try again</string>
     <string name="share_failed">Could not share — please try again</string>
     <string name="no_browser">No browser available to open this link</string>
-    <!-- Long-press word action toolbar -->
+    <!-- Word root action -->
     <string name="word_action_root">Word root &amp; morphology</string>
     <string name="a11y_ayah_saved_suffix"> (saved)</string>
     <string name="a11y_mushaf_ayah">Ayah %1$s%2$s</string>
     <string name="a11y_mushaf_range">Select range through ayah %1$s</string>
     <string name="a11y_mushaf_ayat_range">Ayat %1$s–%2$s</string>
     <string name="a11y_mushaf_page_range">Page %1$s, ayat %2$s–%3$s</string>
-    <string name="word_action_select_ayah">Select full ayah</string>
-    <string name="word_action_copy">Copy word</string>
     <string name="cd_copy_ai_summary">Copy AI summary</string>
     <string name="read_more">Read more</string>
     <string name="no_meanings_copy">No meanings to copy</string>

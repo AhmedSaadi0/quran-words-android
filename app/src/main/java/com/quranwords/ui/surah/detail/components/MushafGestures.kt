@@ -19,18 +19,41 @@ internal data class MushafGestures(
     val onLongPress: (Offset) -> Unit
 )
 
+/** What a press does outside selection mode (the ayah marker never swaps). */
+internal enum class ReaderGestureAction { ToggleChrome, OpenWord, EnterSelection, None }
+
+/**
+ * Pure map of one press to its action. Outside selection mode a single tap
+ * toggles the chrome and a long press opens the word; swapping the two is the
+ * user preference, except that a long press on the ayah marker always enters
+ * selection. A swapped tap on the marker keeps the chrome so no tap is dead.
+ */
+internal fun readerGestureAction(
+    hit: MushafHit?,
+    isLongPress: Boolean,
+    swapWordGestures: Boolean
+): ReaderGestureAction = when {
+    hit is MushafHit.AyahMarker && isLongPress -> ReaderGestureAction.EnterSelection
+    isLongPress -> when {
+        swapWordGestures -> ReaderGestureAction.ToggleChrome
+        hit is MushafHit.Word -> ReaderGestureAction.OpenWord
+        else -> ReaderGestureAction.None
+    }
+    !swapWordGestures -> ReaderGestureAction.ToggleChrome
+    hit is MushafHit.Word -> ReaderGestureAction.OpenWord
+    else -> ReaderGestureAction.ToggleChrome
+}
+
 private data class GestureInputs(
     val isSelectionMode: Boolean,
-    val activeWordAction: WordActionTarget?,
+    val swapWordGestures: Boolean,
     val wordInteraction: WordInteractionCallbacks,
     val layoutResult: TextLayoutResult?,
     val annotated: AnnotatedString,
     val justification: LastLineJustification?,
     val ayahByNumber: Map<Int, Ayah>,
     val group: AyahFlowGroup,
-    val blockKey: String,
     val outerMarginSlopPx: Float,
-    val wordRectOffset: Offset,
     val onToggleSelection: (AyahRef) -> Unit,
     val onEnterSelection: (AyahRef) -> Unit,
     val haptic: HapticFeedback
@@ -39,79 +62,94 @@ private data class GestureInputs(
 @Composable
 internal fun rememberMushafGestures(
     isSelectionMode: Boolean,
-    activeWordAction: WordActionTarget?,
+    swapWordGestures: Boolean,
     wordInteraction: WordInteractionCallbacks,
     layoutResult: TextLayoutResult?,
     annotated: AnnotatedString,
     justification: LastLineJustification?,
     ayahByNumber: Map<Int, Ayah>,
     group: AyahFlowGroup,
-    blockKey: String,
     outerMarginSlopPx: Float,
-    wordRectOffset: Offset,
     onToggleSelection: (AyahRef) -> Unit,
     onEnterSelection: (AyahRef) -> Unit
 ): MushafGestures {
     val haptic = LocalHapticFeedback.current
     val current by rememberUpdatedState(
         GestureInputs(
-            isSelectionMode, activeWordAction, wordInteraction, layoutResult, annotated,
-            justification, ayahByNumber, group, blockKey, outerMarginSlopPx, wordRectOffset,
+            isSelectionMode, swapWordGestures, wordInteraction, layoutResult, annotated,
+            justification, ayahByNumber, group, outerMarginSlopPx,
             onToggleSelection, onEnterSelection, haptic
         )
     )
     return remember {
         MushafGestures(
-            onTap = { offset ->
+            onTap = tap@{ offset ->
                 val input = current
-                when {
-                    input.activeWordAction != null -> input.wordInteraction.onDismissWordAction()
-                    input.isSelectionMode -> {
-                        val result = input.layoutResult
-                        if (result != null) {
-                            val position = result.remapForLastLine(input.justification, offset)
-                            val ayahNum = result.ayahAt(input.annotated, position)
-                            val ayah = ayahNum?.let { num ->
-                                input.group.ayat.firstOrNull { it.ayah == num }
-                            }
-                            ayah?.let { input.onToggleSelection(AyahRef(it.surah, it.ayah)) }
+                if (input.isSelectionMode) {
+                    val result = input.layoutResult
+                    if (result != null) {
+                        val position = result.remapForLastLine(input.justification, offset)
+                        val ayahNum = result.ayahAt(input.annotated, position)
+                        val ayah = ayahNum?.let { num ->
+                            input.group.ayat.firstOrNull { it.ayah == num }
                         }
+                        ayah?.let { input.onToggleSelection(AyahRef(it.surah, it.ayah)) }
                     }
-                    else -> input.wordInteraction.onToggleChrome()
+                    return@tap
+                }
+                val hit = if (input.swapWordGestures) input.hitAt(offset) else null
+                when (readerGestureAction(hit, isLongPress = false, input.swapWordGestures)) {
+                    ReaderGestureAction.OpenWord -> (hit as? MushafHit.Word)?.let {
+                        input.wordInteraction.onOpenWord(it.hit.word, it.hit.ayah)
+                    }
+                    ReaderGestureAction.ToggleChrome -> input.wordInteraction.onToggleChrome()
+                    else -> Unit
                 }
             },
-            onLongPress = { offset ->
+            onLongPress = longPress@{ offset ->
                 val input = current
-                val result = input.layoutResult
-                if (result != null) {
-                    val hit = result.mushafHitAtPoint(
-                        text = input.annotated,
-                        ayahByNumber = input.ayahByNumber,
-                        position = offset,
-                        lastLineJustification = input.justification,
-                        lastLineEmptySpace = result.lastLineEmptySpace(),
-                        outerMarginSlopPx = input.outerMarginSlopPx
-                    )
-                    if (hit != null) {
+                val hit = input.hitAt(offset)
+                if (input.isSelectionMode) {
+                    input.refFor(hit ?: return@longPress)?.let {
                         input.haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        when (hit) {
-                            is MushafHit.AyahMarker -> {
-                                val ayah = input.group.ayat.firstOrNull { it.ayah == hit.ayahNum }
-                                ayah?.let { input.onEnterSelection(AyahRef(it.surah, it.ayah)) }
-                            }
-                            is MushafHit.Word -> input.wordInteraction.onWordLongPressed(
-                                WordActionTarget(
-                                    wordId = hit.hit.word.wordAyahId,
-                                    word = hit.hit.word,
-                                    ayah = hit.hit.ayah,
-                                    blockKey = input.blockKey,
-                                    visualRect = hit.hit.visualRect.translate(input.wordRectOffset)
-                                )
-                            )
+                        input.onEnterSelection(it)
+                    }
+                    return@longPress
+                }
+                when (readerGestureAction(hit, isLongPress = true, input.swapWordGestures)) {
+                    ReaderGestureAction.ToggleChrome -> input.wordInteraction.onToggleChrome()
+                    ReaderGestureAction.OpenWord -> {
+                        input.haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        (hit as? MushafHit.Word)?.let {
+                            input.wordInteraction.onOpenWord(it.hit.word, it.hit.ayah)
                         }
                     }
+                    ReaderGestureAction.EnterSelection -> (hit as? MushafHit.AyahMarker)?.let {
+                        input.haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        input.refFor(it)?.let { ref -> input.onEnterSelection(ref) }
+                    }
+                    ReaderGestureAction.None -> Unit
                 }
             }
         )
     }
+}
+
+private fun GestureInputs.hitAt(offset: Offset): MushafHit? {
+    val result = layoutResult ?: return null
+    return result.mushafHitAtPoint(
+        text = annotated,
+        ayahByNumber = ayahByNumber,
+        position = offset,
+        lastLineJustification = justification,
+        lastLineEmptySpace = result.lastLineEmptySpace(),
+        outerMarginSlopPx = outerMarginSlopPx
+    )
+}
+
+/** AyahRef of a resolved marker (by number) or word hit. */
+private fun GestureInputs.refFor(hit: MushafHit): AyahRef? = when (hit) {
+    is MushafHit.AyahMarker ->
+        group.ayat.firstOrNull { it.ayah == hit.ayahNum }?.let { AyahRef(it.surah, it.ayah) }
+    is MushafHit.Word -> AyahRef(hit.hit.ayah.surah, hit.hit.ayah.ayah)
 }

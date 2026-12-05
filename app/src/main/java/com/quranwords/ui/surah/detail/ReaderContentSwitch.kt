@@ -22,7 +22,6 @@ import com.quranwords.ui.surah.detail.components.SurahAyatList
 import com.quranwords.ui.surah.detail.components.SurahDbMissingState
 import com.quranwords.ui.surah.detail.components.SurahPagesPager
 import com.quranwords.ui.surah.detail.components.SurahSwitchHints
-import com.quranwords.ui.surah.detail.components.WordActionTarget
 import com.quranwords.ui.surah.detail.components.WordInteractionCallbacks
 
 /** Pager/list content selection isolated from the reader shell (P3-2). */
@@ -41,7 +40,6 @@ internal fun BoxScope.ReaderContentSwitch(
     chromeTopPadding: Dp,
     hasBasmalah: Boolean,
     wordInteraction: WordInteractionCallbacks,
-    activeWordAction: WordActionTarget?,
     hintDirection: Int,
     activeSurahId: Int,
     onEvent: (SurahDetailEvent) -> Unit
@@ -67,7 +65,7 @@ internal fun BoxScope.ReaderContentSwitch(
                     pulseAyah = uiState.pulseAyah,
                     onPulseDone = { onEvent(SurahDetailEvent.SetPulseAyah(null)) },
                     wordInteraction = wordInteraction,
-                    activeWordAction = activeWordAction,
+                    swapWordGestures = uiState.swapWordGestures,
                     pendingPage = uiState.pendingPage,
                     onPageChanged = { onEvent(SurahDetailEvent.PageChanged(it)) },
                     onRetryPage = { onEvent(SurahDetailEvent.RetryPage(it)) },
@@ -99,7 +97,7 @@ internal fun BoxScope.ReaderContentSwitch(
                     onPulseDone = { onEvent(SurahDetailEvent.SetPulseAyah(null)) },
                     listState = listState,
                     wordInteraction = wordInteraction,
-                    activeWordAction = activeWordAction,
+                    swapWordGestures = uiState.swapWordGestures,
                     onToggleSelection = { onEvent(SurahDetailEvent.ToggleAyahSelection(it)) },
                     onEnterSelection = {
                         if (uiState.isSelectionMode) onEvent(SurahDetailEvent.RangeSelect(it))

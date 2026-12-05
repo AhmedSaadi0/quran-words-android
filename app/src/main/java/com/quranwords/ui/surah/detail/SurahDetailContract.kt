@@ -7,7 +7,6 @@ import com.quranwords.domain.model.AiExtendedSummary
 import com.quranwords.domain.model.Ayah
 import com.quranwords.domain.model.Surah
 import com.quranwords.domain.model.WordToken
-import com.quranwords.ui.surah.detail.components.WordActionTarget
 import com.quranwords.ui.theme.QuranFont
 data class SurahDetailUiState(
     val surah: Surah? = null,
@@ -31,8 +30,6 @@ data class SurahDetailUiState(
     val isLoading: Boolean = true,
     val selectedWord: WordToken? = null,
     val selectedWordAyah: Ayah? = null,
-    /** Floating word-action toolbar; owned by the VM so rotation keeps it. */
-    val wordAction: WordActionTarget? = null,
     /** Page-chip jump target that has not been applied yet. */
     val pendingPage: Int? = null,
     val fontSheetVisible: Boolean = false,
@@ -46,6 +43,8 @@ data class SurahDetailUiState(
     val pillTransparency: Float = 0.4f,
     /** Reading layout mode (see ReadingModePreference). */
     val readingMode: Int = ReadingModePreference.DEFAULT,
+    /** Swaps single tap and long press on words (ayah markers never swap). */
+    val swapWordGestures: Boolean = false,
     val bookmarkedAyat: Set<String> = emptySet(),
     val isDbReady: Boolean = false,
     val isSelectionMode: Boolean = false,
@@ -67,10 +66,8 @@ sealed interface SurahDetailEvent {
         val immediate: Boolean = false
     ) : SurahDetailEvent
     data class WordSelected(val word: WordToken, val ayah: Ayah) : SurahDetailEvent
-    data class CopyWord(val text: String) : SurahDetailEvent
     data class SetImmersive(val value: Boolean) : SurahDetailEvent
     data class SetPulseAyah(val ref: AyahRef?) : SurahDetailEvent
-    data class SetWordAction(val target: WordActionTarget?) : SurahDetailEvent
     data class SetPendingPage(val page: Int?) : SurahDetailEvent
     data class SetFontSheetVisible(val visible: Boolean) : SurahDetailEvent
     data object DismissWord : SurahDetailEvent
@@ -83,6 +80,7 @@ sealed interface SurahDetailEvent {
     data class SetFontSize(val size: Float) : SurahDetailEvent
     data class SetPillTransparency(val transparency: Float) : SurahDetailEvent
     data class SetReadingMode(val mode: Int) : SurahDetailEvent
+    data class SetSwapWordGestures(val swapped: Boolean) : SurahDetailEvent
 
     data class EnterSelection(val ref: AyahRef) : SurahDetailEvent
     data class ToggleAyahSelection(val ref: AyahRef) : SurahDetailEvent

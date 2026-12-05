@@ -73,9 +73,7 @@ fun SurahDetailScreen(
         uiState, surahId, isPagesMode, listState, flowGroups, listOffset, onNavigateToAdjacentSurah
     )
     val immersiveState = rememberUpdatedState(uiState.isImmersive)
-    val wordInteraction = rememberReaderWordInteraction(
-        onEvent, uiState.isImmersive, uiState.wordAction != null
-    )
+    val wordInteraction = rememberReaderWordInteraction(onEvent, uiState.isImmersive)
     ReaderBackHandlers(uiState, onEvent)
 
     ReaderPlacementEffects(
@@ -138,7 +136,6 @@ fun SurahDetailScreen(
                     chromeTopPadding = derived.chromeTopPadding,
                     hasBasmalah = hasBasmalah,
                     wordInteraction = wordInteraction,
-                    activeWordAction = uiState.wordAction,
                     hintDirection = derived.scrollConnection.hintDirection,
                     activeSurahId = if (isPagesMode) uiState.activeSurahId else surahId,
                     onEvent = onEvent

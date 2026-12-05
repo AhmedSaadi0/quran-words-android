@@ -12,9 +12,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-/** Temporary long-press word focus — separate from selection/bookmark washes. */
-val LocalWordFocusHighlight = compositionLocalOf { WordFocusHighlightLight }
-
 /** Reader ayah text — higher contrast than onSurface, theme-aware. */
 val LocalMushafTextColor = compositionLocalOf { MushafTextLight }
 
@@ -90,7 +87,6 @@ fun MyApplicationTheme(
         else -> LightColorScheme
     }
     CompositionLocalProvider(
-        LocalWordFocusHighlight provides if (darkTheme) WordFocusHighlightDark else WordFocusHighlightLight,
         LocalMushafTextColor provides if (darkTheme) MushafTextDark else MushafTextLight
     ) {
         MaterialTheme(

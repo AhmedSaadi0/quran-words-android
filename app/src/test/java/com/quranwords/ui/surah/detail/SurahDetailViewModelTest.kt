@@ -374,6 +374,18 @@ class SurahDetailViewModelTest {
     }
 
     @Test
+    fun `swap word gestures preference updates the reader state`() = runTest {
+        val preferences = FakeUserPreferences()
+        val vm = SurahDetailViewModel(FakeQuranRepository(), preferences)
+
+        vm.onEvent(SurahDetailEvent.SetSwapWordGestures(true))
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.swapWordGestures)
+        assertTrue(preferences.swapWordGesturesState.value)
+    }
+
+    @Test
     fun `mode flip re-anchors the page window before mounting the pager`() = runTest {
         val repo = FakeQuranRepository(
             ayatBySurah = mapOf(4 to listOf(pageAyah(4, 1, 50))),

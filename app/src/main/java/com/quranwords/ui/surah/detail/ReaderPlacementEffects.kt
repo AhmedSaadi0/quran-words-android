@@ -38,11 +38,6 @@ internal fun ReaderPlacementEffects(
     onEvent: (SurahDetailEvent) -> Unit,
     onNavigateToAdjacentSurah: (surahId: Int, ayah: Int, fromNext: Boolean, initialImmersive: Boolean) -> Unit
 ) {
-    // A page change / scroll retires the toolbar.
-    LaunchedEffect(if (isPagesMode) uiState.currentPage else listState.firstVisibleItemIndex, isPagesMode) {
-        onEvent(SurahDetailEvent.SetWordAction(null))
-    }
-
     // Vertical-only auto-chrome. Pages mode is tap-only.
     LaunchedEffect(listState, isPagesMode, immersiveInteractionLocked) {
         if (isPagesMode) return@LaunchedEffect
@@ -70,7 +65,6 @@ internal fun ReaderPlacementEffects(
     // Load once per route. The VM preloads the page window before emitting.
     LaunchedEffect(surahId) {
         if (uiState.surah?.id != surahId || uiState.ayat.isEmpty()) {
-            onEvent(SurahDetailEvent.SetWordAction(null))
             hasHandledInitialScroll.value = false
             isInitialPositionSettled.value = targetAyah <= 1
             onEvent(
@@ -157,7 +151,6 @@ internal fun ReaderPlacementEffects(
 
     var previousReadingMode by rememberSaveable { mutableStateOf<Int?>(null) }
     LaunchedEffect(uiState.readingMode) {
-        onEvent(SurahDetailEvent.SetWordAction(null))
         val previous = previousReadingMode
         previousReadingMode = uiState.readingMode
         if (previous == null || previous == uiState.readingMode || !hasHandledInitialScroll.value) return@LaunchedEffect

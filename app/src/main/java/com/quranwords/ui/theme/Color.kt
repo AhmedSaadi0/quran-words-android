@@ -102,15 +102,6 @@ val PosDefaultColor = Color(0xFF56624B) // natural olive
 val SearchHighlight = Color(0xFF285C4F)
 
 /**
- * Temporary word-focus wash for the long-press action toolbar. Distinct from
- * the persistent selection (primaryContainer) and bookmark (tertiaryContainer)
- * washes: sage in light, warm amber in dark, both translucent enough to keep
- * tashkeel legible.
- */
-val WordFocusHighlightLight = NaturalOlive300.copy(alpha = 0.55f)
-val WordFocusHighlightDark = NaturalAmberLight.copy(alpha = 0.45f)
-
-/**
  * Reader ayah text: pure black/white for maximum contrast, independent of the
  * muted onSurface tokens used elsewhere in the app.
  */

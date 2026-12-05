@@ -18,7 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,7 +35,6 @@ import com.quranwords.core.util.AyahRef
 import com.quranwords.core.util.toEasternArabicDigits
 import com.quranwords.ui.theme.AppMotion
 import com.quranwords.ui.theme.LocalMushafTextColor
-import com.quranwords.ui.theme.LocalWordFocusHighlight
 import com.quranwords.ui.theme.QuranFont
 import kotlinx.coroutines.delay
 /**
@@ -50,8 +48,10 @@ fun MushafFlowBlock(
     quranFont: QuranFont,
     isSelectionMode: Boolean,
     selectedAyahs: Set<AyahRef>,
-    /** Shared gesture seam from the screen; single tap no longer opens words. */
+    /** Shared gesture seam from the screen (tap/long press split is a user preference). */
     wordInteraction: WordInteractionCallbacks,
+    /** Swaps single tap and long press on words (see readerGestureAction). */
+    swapWordGestures: Boolean,
     onToggleSelection: (AyahRef) -> Unit,
     onEnterSelection: (AyahRef) -> Unit,
     modifier: Modifier = Modifier,
@@ -59,24 +59,17 @@ fun MushafFlowBlock(
     pulseAyah: AyahRef? = null,
     onPulseDone: () -> Unit = {},
     /** Pages-mode line-spacing stretch (sp); 0 in the scrolling reader. */
-    extraLineSpacingSp: Float = 0f,
-    /** Non-null only on the block owning the open long-press toolbar. */
-    activeWordAction: WordActionTarget? = null
+    extraLineSpacingSp: Float = 0f
 ) {
-    val blockKey = "${group.key}_${group.firstAyahIndex}"
-    val focusedWordId = activeWordAction?.takeIf { it.blockKey == blockKey }?.wordId
     val morphologyLabel = stringResource(R.string.word_action_root)
     val outerMarginSlopPx = with(LocalDensity.current) { 24.dp.toPx() }
-    val wordRectOffset = with(LocalDensity.current) { Offset(4.dp.toPx(), 2.dp.toPx()) }
     val colors = MaterialTheme.colorScheme
     val pulseAlpha = remember { Animatable(0f) }
     var layoutResult by remember { mutableStateOf<TextLayoutResult?>(null) }
     val ayahByNumber = remember(group) { group.ayat.associateBy { it.ayah } }
-    val wordFocusHighlight = LocalWordFocusHighlight.current
     val annotated = remember(
         group, selectedAyahs, bookmarkedAyahs, fontSize, colors.primary,
-        colors.primaryContainer, colors.tertiaryContainer, colors.tertiary,
-        quranFont, focusedWordId, wordFocusHighlight
+        colors.primaryContainer, colors.tertiaryContainer, colors.tertiary, quranFont
     ) {
         buildMushafAnnotatedString(
             ayat = group.ayat,
@@ -85,12 +78,10 @@ fun MushafFlowBlock(
                 includeAnnotations = true,
                 selectedAyahs = selectedAyahs,
                 bookmarkedAyahs = bookmarkedAyahs,
-                focusedWordId = focusedWordId,
                 endMarkerColor = colors.primary,
                 bookmarkMarkerColor = colors.tertiary,
                 selectionBackground = colors.primaryContainer.copy(alpha = 0.4f),
-                bookmarkBackground = colors.tertiaryContainer.copy(alpha = 0.35f),
-                wordFocusHighlight = wordFocusHighlight
+                bookmarkBackground = colors.tertiaryContainer.copy(alpha = 0.35f)
             )
         )
     }
@@ -103,8 +94,8 @@ fun MushafFlowBlock(
         else computeLastLineJustification(annotated, result, blockStyle, textMeasurer)
     }
     val gestures = rememberMushafGestures(
-        isSelectionMode, activeWordAction, wordInteraction, layoutResult, annotated,
-        justification, ayahByNumber, group, blockKey, outerMarginSlopPx, wordRectOffset,
+        isSelectionMode, swapWordGestures, wordInteraction, layoutResult, annotated,
+        justification, ayahByNumber, group, outerMarginSlopPx,
         onToggleSelection, onEnterSelection
     )
     val accessibilityActions = rememberMushafAccessibilityActions(
@@ -165,17 +156,6 @@ fun MushafFlowBlock(
                 color = LocalMushafTextColor.current,
                 style = blockStyle,
                 onTextLayout = { layoutResult = it }
-            )
-        }
-
-        val action = activeWordAction
-        if (action != null && action.blockKey == blockKey) {
-            WordActionPopup(
-                target = action,
-                onDismiss = wordInteraction.onDismissWordAction,
-                onMorphology = { wordInteraction.onOpenWord(action.word, action.ayah) },
-                onSelectAyah = { onEnterSelection(AyahRef(action.ayah.surah, action.ayah.ayah)) },
-                onCopyWord = { wordInteraction.onCopyWord(action.word.text) }
             )
         }
     }
