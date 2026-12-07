@@ -64,7 +64,8 @@ class SurahDetailViewModel @Inject constructor(
     private val swapWordGesturesState = MutableStateFlow(false)
     private val quranFontState = MutableStateFlow(QuranFont.KFGQPC_HAFS_1441)
     private val bookmarkAyahState = MutableStateFlow<Set<String>>(emptySet())
-    private val dbReadyState = MutableStateFlow(repository.isDatabaseReady())
+    private val dbReadyState = MutableStateFlow(false)
+    private var lastLoadTargetAyah: Int = 1
 
     /** Single authoritative state for the reader (P2-1/P2-2). */
     val uiState: StateFlow<SurahDetailUiState> = run {
@@ -113,6 +114,36 @@ class SurahDetailViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SurahDetailUiState())
 
     init {
+        viewModelScope.launch {
+            var previousGeneration: Int? = null
+            repository.dbReadiness.collect { readiness ->
+                val generationChanged = previousGeneration != null &&
+                    previousGeneration != readiness.generation
+                previousGeneration = readiness.generation
+                dbReadyState.value = readiness.isReady
+                if (!readiness.isReady && readiness.initialized) {
+                    // Deleted mid-session: drop cached text so the missing-DB state shows.
+                    pageLoader.reset()
+                    _core.update {
+                        it.copy(
+                            ayat = emptyList(),
+                            pageAyahs = emptyList(),
+                            pagesByNumber = emptyMap(),
+                            isPagesReady = false,
+                            activeSurah = null,
+                            activeSurahId = 0,
+                            selection = com.quranwords.core.util.AyahSelectionState(),
+                            selectedWord = null,
+                            selectedWordAyah = null,
+                            isLoading = false
+                        )
+                    }
+                } else if (generationChanged && currentSurahId > 0) {
+                    // Reinstalled/replaced while the reader is open: reload in place.
+                    loadSurah(currentSurahId, lastLoadTargetAyah, immediate = true, force = true)
+                }
+            }
+        }
         viewModelScope.launch { preferences.fontSize.collectLatest { fontState.value = it } }
         viewModelScope.launch { preferences.pillTransparency.collectLatest { pillTransparencyState.value = it } }
         viewModelScope.launch { preferences.readingMode.collectLatest { pageModeState.value = it } }
@@ -179,8 +210,14 @@ class SurahDetailViewModel @Inject constructor(
             }
         }
     }
-    fun loadSurah(surahId: Int, targetAyah: Int = 1, immediate: Boolean = false) {
-        if (currentSurahId == surahId && _core.value.surah?.id == surahId && _core.value.ayat.isNotEmpty()) return
+    fun loadSurah(
+        surahId: Int,
+        targetAyah: Int = 1,
+        immediate: Boolean = false,
+        force: Boolean = false
+    ) {
+        lastLoadTargetAyah = targetAyah
+        if (!force && currentSurahId == surahId && _core.value.surah?.id == surahId && _core.value.ayat.isNotEmpty()) return
 
         currentSurahId = surahId
         pageLoader.reset()

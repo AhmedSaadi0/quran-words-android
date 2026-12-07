@@ -3,6 +3,7 @@ package com.quranwords
 import androidx.lifecycle.SavedStateHandle
 import com.quranwords.domain.model.Ayah
 import com.quranwords.domain.model.AyahOccurrenceModel
+import com.quranwords.domain.model.DatabaseReadiness
 import com.quranwords.domain.model.RootDetail
 import com.quranwords.domain.model.RootItem
 import com.quranwords.domain.model.RootWordModel
@@ -17,6 +18,8 @@ import com.quranwords.ui.roots.word.WordAyatViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -77,8 +80,7 @@ private class FakeQuranRepository(
     override suspend fun getSurahForPage(pageNumber: Int): Pair<Int, Int>? = null
     override suspend fun getTopRoots(limit: Int): List<RootItem> = emptyList()
     override suspend fun getPagesForSurah(surahId: Int): List<Int> = emptyList()
-    override fun isDatabaseReady(): Boolean = true
-    override fun closeDb() = Unit
+    override val dbReadiness: StateFlow<DatabaseReadiness> = MutableStateFlow(DatabaseReadiness(true, true))
 
     override suspend fun getRootWords(rootId: Int): List<RootWordModel> = words
 

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -48,6 +49,7 @@ import com.quranwords.ui.roots.detail.RootDetailRoute
 import com.quranwords.ui.roots.word.WordAyatRoute
 import com.quranwords.ui.search.SearchRoute
 import com.quranwords.ui.setup.DatabaseSetupRoute
+import com.quranwords.ui.settings.SettingsRoute
 import com.quranwords.ui.surah.SurahIndexRoute
 import com.quranwords.ui.surah.detail.SurahDetailRoute
 import com.quranwords.ui.theme.AppMotion
@@ -75,9 +77,9 @@ private fun NavDestination?.isTopLevelDestination(item: BottomNavItem): Boolean 
 @Composable
 fun AppNavigation(
     updateFlowStarter: AppUpdateFlowLauncher,
-    readingMode: Int = ReadingModePreference.DEFAULT
+    readingMode: Int = ReadingModePreference.DEFAULT,
+    navController: NavHostController = rememberNavController()
 ) {
-    val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     // Read once in composition and passed explicitly to the transition rules —
@@ -169,7 +171,8 @@ fun AppNavigation(
                         onNavigateToSearch = { navController.navigate(Search) },
                         onNavigateToGuide = { navController.navigate(Guide) },
                         onNavigateToSetup = { navController.navigate(Setup) },
-                        onNavigateToBookmarks = { navController.navigate(Bookmarks) }
+                        onNavigateToBookmarks = { navController.navigate(Bookmarks) },
+                        onOpenSettings = { navController.navigate(Settings) }
                     )
                 }
 
@@ -269,6 +272,12 @@ fun AppNavigation(
 
                 composable<Setup> {
                     DatabaseSetupRoute(
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<Settings> {
+                    SettingsRoute(
                         onNavigateBack = { navController.popBackStack() }
                     )
                 }

@@ -23,6 +23,7 @@ class DatabaseSetupScreenTest {
                     state = state,
                     latestRelease = null,
                     installedVersion = DbInstalledVersion(),
+                    isReady = false,
                     onEvent = {},
                     onNavigateBack = {}
                 )

@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quranwords.R
 import com.quranwords.ui.theme.ShapeSmall
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatabaseSetupScreen(
@@ -47,9 +48,6 @@ fun DatabaseSetupScreen(
     onPickImportFile: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
-    val isBusy = uiState.download is SetupDownload.Progress ||
-        uiState.download is SetupDownload.Extracting
-
     Scaffold(
         topBar = {
             TopAppBar(
@@ -71,41 +69,19 @@ fun DatabaseSetupScreen(
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding).testTag("db_setup_screen"),
             contentPadding = PaddingValues(20.dp),
-            horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
-                SetupHeader(isCompleted = uiState.download is SetupDownload.Completed)
+                SetupHeader(isCompleted = uiState.isReady || uiState.download is SetupDownload.Completed)
             }
             item {
-                VersionStatusCard(
-                    installedCode = uiState.installedVersion.versionCode,
-                    installedName = uiState.installedVersion.versionName,
-                    latestRelease = uiState.latestRelease,
-                    isChecking = uiState.isCheckingUpdate,
-                    manifestError = uiState.manifestError,
-                    showNotes = uiState.releaseNotesExpanded,
-                    onToggleNotes = { onEvent(SetupEvent.SetReleaseNotesExpanded(!uiState.releaseNotesExpanded)) },
-                    onCheckClick = { onEvent(SetupEvent.CheckForUpdate) }
-                )
-            }
-            item {
-                SetupDownloadStates(
-                    state = uiState.download,
-                    latestRelease = uiState.latestRelease,
-                    installedVersion = uiState.installedVersion,
+                DatabaseStatusSection(
+                    uiState = uiState,
                     onEvent = onEvent,
+                    onPickImportFile = { onEvent(SetupEvent.SetImportDialogVisible(true)) },
                     onNavigateBack = onNavigateBack
                 )
-            }
-            if (!isBusy) {
-                item {
-                    OutlinedButton(
-                        onClick = { onEvent(SetupEvent.SetImportDialogVisible(true)) },
-                        shape = ShapeSmall,
-                        modifier = Modifier.fillMaxWidth().testTag("import_db_button")
-                    ) { Text(stringResource(R.string.db_import_title)) }
-                }
             }
             item {
                 OutlinedButton(

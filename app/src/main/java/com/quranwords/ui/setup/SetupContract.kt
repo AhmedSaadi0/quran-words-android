@@ -1,6 +1,5 @@
 package com.quranwords.ui.setup
 
-import android.net.Uri
 import com.quranwords.domain.model.DbInstalledVersion
 import com.quranwords.domain.model.DbReleaseInfo
 
@@ -41,11 +40,17 @@ data class SetupUiState(
     val download: SetupDownload = SetupDownload.Idle,
     val latestRelease: DbReleaseInfo? = null,
     val installedVersion: DbInstalledVersion = DbInstalledVersion(),
+    /** File readiness from the app-scoped session (Decision #55). */
+    val isReady: Boolean = false,
+    /** Android refused the FGS; the job still runs while the app is alive. */
+    val backgroundLimited: Boolean = false,
+    val isDeleting: Boolean = false,
     val isCheckingUpdate: Boolean = false,
     /** Failure of the manual "check for update" action, with Retry in the UI. */
     val manifestError: String? = null,
     val importDialogVisible: Boolean = false,
-    val releaseNotesExpanded: Boolean = false
+    val releaseNotesExpanded: Boolean = false,
+    val deleteDialogVisible: Boolean = false
 ) {
     val isBusy: Boolean
         get() = download is SetupDownload.Progress || download is SetupDownload.Extracting
@@ -53,8 +58,11 @@ data class SetupUiState(
 
 sealed interface SetupEvent {
     data object StartDownload : SetupEvent
+    data object CancelDownload : SetupEvent
+    data object DeleteDatabase : SetupEvent
     data object CheckForUpdate : SetupEvent
-    data class ImportDatabase(val uri: Uri) : SetupEvent
+    data class ImportDatabase(val uri: android.net.Uri) : SetupEvent
     data class SetImportDialogVisible(val visible: Boolean) : SetupEvent
     data class SetReleaseNotesExpanded(val expanded: Boolean) : SetupEvent
+    data class SetDeleteDialogVisible(val visible: Boolean) : SetupEvent
 }

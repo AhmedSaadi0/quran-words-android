@@ -46,6 +46,9 @@ data class WordAyat(val rootId: Int, val wordId: Int)
 data object Search
 
 @Serializable
+data object Settings
+
+@Serializable
 data object Guide
 
 @Serializable

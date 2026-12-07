@@ -28,6 +28,7 @@ internal fun VersionStatusCard(
     installedCode: Int,
     installedName: String,
     latestRelease: DbReleaseInfo?,
+    isReady: Boolean,
     isChecking: Boolean,
     manifestError: String?,
     showNotes: Boolean,
@@ -63,8 +64,11 @@ internal fun VersionStatusCard(
                 }
             }
             Text(
-                text = if (installedCode > 0) stringResource(R.string.db_installed_known, installedName, installedCode)
-                else stringResource(R.string.db_installed_unknown),
+                text = when {
+                    installedCode > 0 -> stringResource(R.string.db_installed_known, installedName, installedCode)
+                    isReady -> stringResource(R.string.db_installed_imported)
+                    else -> stringResource(R.string.db_installed_unknown)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

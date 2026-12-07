@@ -18,6 +18,8 @@ enum class DownloadError {
     BAD_PICK,
     IMPORT_FAILED,
     MANIFEST_FAILED,
+    /** Manifest release targets a newer app build; download is blocked. */
+    APP_UPDATE_REQUIRED,
     UNKNOWN
 }
 
@@ -33,4 +35,6 @@ sealed interface DownloadState {
     data class Extracting(val percentage: Int) : DownloadState
     data class Completed(val versionCode: Int = 0, val versionName: String = "") : DownloadState
     data class Error(val error: DownloadError, val detail: String? = null) : DownloadState
+    /** User cancelled: no result notification, progress notification removed. */
+    data object Cancelled : DownloadState
 }

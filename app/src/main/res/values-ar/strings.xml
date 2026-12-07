@@ -71,8 +71,6 @@
 
     <string name="cd_back">رجوع</string>
     <string name="cd_open_settings">فتح الإعدادات</string>
-    <string name="cd_toggle_dynamic_color">تبديل الألوان الديناميكية</string>
-    <string name="cd_toggle_dark_mode">تبديل الوضع الداكن</string>
     <string name="cd_clear">مسح</string>
     <string name="cd_cancel">إلغاء</string>
     <string name="cd_remove_bookmark">إزالة العلامة</string>
@@ -387,4 +385,27 @@
     <string name="update_banner_restart_now">أعد التشغيل الآن</string>
     <string name="update_banner_failed_message">تعثّرت عملية التحديث، سنحاول مرة أخرى لاحقاً</string>
     <string name="cd_update_banner_close">إخفاء إشعار التحديث</string>
+
+    <!-- Database download service (Decision #54) -->
+    <string name="db_notif_channel_progress">تنزيل قاعدة البيانات</string>
+    <string name="db_notif_channel_progress_desc">تقدّم التنزيل أثناء وجود التطبيق في الخلفية</string>
+    <string name="db_notif_channel_result">نتائج قاعدة البيانات</string>
+    <string name="db_notif_channel_result_desc">نجاح أو فشل تنزيل قاعدة البيانات</string>
+    <string name="db_notif_title">جارٍ تنزيل قاعدة بيانات القرآن</string>
+    <string name="db_notif_preparing">جارٍ التحضير…</string>
+    <string name="db_notif_cancel">إلغاء</string>
+    <string name="db_notif_done_title">قاعدة بيانات القرآن جاهزة</string>
+    <string name="db_notif_done_body">تم تثبيت الإصدار %1$s بنجاح</string>
+    <string name="db_notif_failed_title">تعذّر تنزيل قاعدة البيانات</string>
+    <string name="db_cancel_download">إلغاء التنزيل</string>
+    <string name="db_background_limited">لم يسمح أندرويد بتشغيل الخدمة في الخلفية. أبقِ التطبيق مفتوحاً حتى ينتهي التنزيل.</string>
+    <string name="db_status_installed">حالة القاعدة: مثبّتة وجاهزة</string>
+    <string name="db_redownload">إعادة تنزيل القاعدة</string>
+    <string name="db_installed_imported">ملف مستورد — النسخة غير معروفة</string>
+    <string name="db_delete_action">حذف قاعدة البيانات</string>
+    <string name="db_delete_dialog_title">حذف قاعدة بيانات القرآن؟</string>
+    <string name="db_delete_dialog_body">سيُحذف ملف القاعدة (118 ميجابايت). تبقى المحفوظات وآخر قراءة على هذا الجهاز، ويمكنك تنزيل القاعدة أو استيرادها مجدداً في أي وقت.</string>
+    <string name="db_delete_confirm">حذف</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_reading">القراءة</string>
 </resources>

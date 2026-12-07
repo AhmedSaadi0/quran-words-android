@@ -23,23 +23,30 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _featuredRoots = MutableStateFlow<List<RootItem>>(emptyList())
-    private val _isDbReady = MutableStateFlow(repository.isDatabaseReady())
+    private val _isDbReady = MutableStateFlow(false)
+    private val _isDbStateKnown = MutableStateFlow(false)
 
     private val _bookmarkedSurahs = MutableStateFlow<Set<String>>(emptySet())
     private val _bookmarkedAyat = MutableStateFlow<Set<String>>(emptySet())
 
     init {
-        loadData()
+        viewModelScope.launch {
+            var lastGeneration: Int? = null
+            repository.dbReadiness.collect { readiness ->
+                val generationChanged = lastGeneration != null && lastGeneration != readiness.generation
+                lastGeneration = readiness.generation
+                val wasReady = _isDbReady.value
+                _isDbReady.value = readiness.isReady
+                _isDbStateKnown.value = readiness.initialized
+                if (readiness.isReady && (!wasReady || generationChanged)) loadData()
+            }
+        }
         viewModelScope.launch {
             preferences.bookmarkedSurahs.collect { _bookmarkedSurahs.value = it }
         }
         viewModelScope.launch {
             preferences.bookmarkedAyat.collect { _bookmarkedAyat.value = it }
         }
-    }
-
-    fun refreshDbStatus() {
-        _isDbReady.value = repository.isDatabaseReady()
     }
 
     fun loadData() {
@@ -59,24 +66,27 @@ class HomeViewModel @Inject constructor(
     private data class HomeFlowsA(
         val featuredRoots: List<RootItem>,
         val isDbReady: Boolean,
+        val isDbStateKnown: Boolean,
         val lastSurah: Int,
-        val lastAyah: Int,
-        val bookmarkedSurahs: Set<String>
+        val lastAyah: Int
     )
 
     /** Typed state assembly (P2-1/P2-2). */
     val uiState: StateFlow<HomeUiState> = combine(
-        _featuredRoots, _isDbReady, preferences.lastReadSurah,
-        preferences.lastReadAyah, _bookmarkedSurahs
-    ) { roots, ready, lastSurah, lastAyah, bookmarkedSurahs ->
-        HomeFlowsA(roots, ready, lastSurah, lastAyah, bookmarkedSurahs)
-    }.combine(_bookmarkedAyat) { core, bookmarkedAyat ->
+        _featuredRoots, _isDbReady, _isDbStateKnown,
+        preferences.lastReadSurah, preferences.lastReadAyah
+    ) { roots, ready, known, lastSurah, lastAyah ->
+        HomeFlowsA(roots, ready, known, lastSurah, lastAyah)
+    }.combine(_bookmarkedSurahs) { core, bookmarkedSurahs ->
+        core to bookmarkedSurahs
+    }.combine(_bookmarkedAyat) { (core, bookmarkedSurahs), bookmarkedAyat ->
         HomeUiState(
             featuredRoots = core.featuredRoots,
             isDbReady = core.isDbReady,
+            isDbStateKnown = core.isDbStateKnown,
             lastReadSurah = core.lastSurah,
             lastReadAyah = core.lastAyah,
-            bookmarkedSurahs = core.bookmarkedSurahs,
+            bookmarkedSurahs = bookmarkedSurahs,
             bookmarkedAyat = bookmarkedAyat
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())

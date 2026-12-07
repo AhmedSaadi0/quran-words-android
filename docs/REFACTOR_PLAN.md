@@ -66,3 +66,24 @@ Manual: 5 tabs + counts, header collapse/expand fling, ayat paginate to total, c
 1. Word search returns minimal `WordToken` (no location joins) — card click records recent only.
 2. Room `SearchDao` coexists with raw SQLite path until full Room cutover (AGENTS §8.1 debt).
 3. Search ALL duplicates ayat query via UseCase (1 extra round-trip, acceptable for 20-row page).
+
+## DB Background Download + Settings Screen (2026-12-07, Decisions #54–57)
+
+- [x] Phase 1 — `QuranDbConnection` single owner (`ReentrantReadWriteLock`, readiness/generation, IO init, replace/delete/temp cleanup) + `QuranRepositoryImpl` query wrapping.
+- [x] Phase 2 — `DatabaseInstallSessionImpl` (`@ApplicationScope`) + `DatabaseDownloadService` (`dataSync`, progress/result notifications, `onTimeout`, FGS fallback) + OkHttp timeouts/cancellation.
+- [x] Phase 3 — Delete/import/redownload + version reset; Home/reader react to `dbReadiness` (missing state, in-place reload); `getInstalledVersion` never outlives the file.
+- [x] Phase 4 — Full `SettingsScreen` (appearance/reading/language/database cards); shared reading controls with `FontSizeSheet`; shared DB section with Setup; Home keeps one settings entry.
+- [x] Phase 5 — `applySystemBarAppearance` from the app theme; `key(language)` removed; reader hide/show preserves icon appearance.
+- [x] Phase 6 — docs/Decision Log + tests below.
+
+**Verification (user runs):**
+```bash
+./gradlew spotlessCheck detekt lintDebug
+./gradlew testDebugUnitTest
+./gradlew assembleDebug
+```
+(`spotlessCheck` runs the project's ktlint 1.5.0; there is no standalone `ktlintCheck` task.)
+
+**Manual matrix:** download → leave screen/shrink app → notification progresses → result notification opens the app; cancel removes it; delete while a surah is open → "database unavailable" → redownload → reader reloads; theme dark while system light → status/nav icons correct (also after immersive show/hide); language change inside Settings keeps the screen; airplane mode → timeout/error, no infinite spinner.
+
+**Known limits:** no resume after process death/force-stop (no WorkManager); notification hidden if `POST_NOTIFICATIONS` denied; import has no version metadata (code 0 by design).

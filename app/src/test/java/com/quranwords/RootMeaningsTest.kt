@@ -3,6 +3,7 @@ package com.quranwords
 import androidx.lifecycle.SavedStateHandle
 import com.quranwords.domain.model.Ayah
 import com.quranwords.domain.model.AyahOccurrenceModel
+import com.quranwords.domain.model.DatabaseReadiness
 import com.quranwords.domain.model.DerivativeModel
 import com.quranwords.domain.model.MasdarModel
 import com.quranwords.domain.model.RootDetail
@@ -19,6 +20,8 @@ import com.quranwords.ui.theme.QuranFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -59,8 +62,8 @@ private class FakeMeaningsRepository(
     override suspend fun getAllRootOccurrences(rootId: Int): List<AyahOccurrenceModel> = emptyList()
     override suspend fun getRootOccurrencesCount(rootId: Int): Int = 0
     override suspend fun getRootWords(rootId: Int): List<RootWordModel> = emptyList()
-    override suspend fun getWordOccurrencesPaged(rootId: Int, wordId: Int, limit: Int, offset: Int): List<AyahOccurrenceModel> = emptyList()
-    override suspend fun getAllWordOccurrences(rootId: Int, wordId: Int): List<AyahOccurrenceModel> = emptyList()
+    override suspend fun getWordOccurrencesPaged(rootId: Int, wordIds: List<Int>, limit: Int, offset: Int): List<AyahOccurrenceModel> = emptyList()
+    override suspend fun getAllWordOccurrences(rootId: Int, wordIds: List<Int>): List<AyahOccurrenceModel> = emptyList()
     override suspend fun getAllOccurrencesForWords(rootId: Int, wordIds: List<Int>): List<AyahOccurrenceModel> = emptyList()
     override suspend fun getRootByText(rootText: String): RootDetail? = null
     override suspend fun searchAll(query: String): SearchResult = SearchResult()
@@ -73,8 +76,7 @@ private class FakeMeaningsRepository(
     override suspend fun getSurahForPage(pageNumber: Int): Pair<Int, Int>? = null
     override suspend fun getTopRoots(limit: Int): List<RootItem> = emptyList()
     override suspend fun getPagesForSurah(surahId: Int): List<Int> = emptyList()
-    override fun isDatabaseReady(): Boolean = true
-    override fun closeDb() = Unit
+    override val dbReadiness: StateFlow<DatabaseReadiness> = MutableStateFlow(DatabaseReadiness(true, true))
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

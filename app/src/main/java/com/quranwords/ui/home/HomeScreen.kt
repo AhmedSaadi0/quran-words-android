@@ -33,8 +33,6 @@ fun HomeScreen(
     uiState: HomeUiState,
     updateState: DbUpdateState,
     onOpenSettings: () -> Unit,
-    onToggleDynamicColor: () -> Unit,
-    onToggleDarkMode: () -> Unit,
     onNavigateToSurahIndex: () -> Unit,
     onNavigateToSurahDetail: (Int, Int) -> Unit,
     onNavigateToRoots: () -> Unit,
@@ -62,13 +60,11 @@ fun HomeScreen(
             item(key = "home_header") {
                 HomeHeader(
                     onOpenSettings = onOpenSettings,
-                    onToggleDynamicColor = onToggleDynamicColor,
-                    onToggleDarkMode = onToggleDarkMode,
                     onNavigateToSearch = onNavigateToSearch
                 )
             }
 
-            if (!uiState.isDbReady) {
+            if (uiState.isDbStateKnown && !uiState.isDbReady) {
                 item(key = "home_db_banner") {
                     DbSetupBanner(
                         onNavigateToSetup = onNavigateToSetup,

@@ -86,8 +86,6 @@
     <!-- Shared content descriptions -->
     <string name="cd_back">Back</string>
     <string name="cd_open_settings">Open settings</string>
-    <string name="cd_toggle_dynamic_color">Toggle dynamic color</string>
-    <string name="cd_toggle_dark_mode">Toggle dark mode</string>
     <string name="cd_clear">Clear</string>
     <string name="cd_cancel">Cancel</string>
     <string name="cd_remove_bookmark">Remove bookmark</string>
@@ -425,4 +423,27 @@
     <string name="update_banner_restart_now">Restart now</string>
     <string name="update_banner_failed_message">Something went wrong with the update — we\'ll retry later</string>
     <string name="cd_update_banner_close">Hide the update banner</string>
+
+    <!-- Database download service (Decision #54) -->
+    <string name="db_notif_channel_progress">Database download</string>
+    <string name="db_notif_channel_progress_desc">Download progress while the app is in the background</string>
+    <string name="db_notif_channel_result">Database results</string>
+    <string name="db_notif_channel_result_desc">Success or failure of the database download</string>
+    <string name="db_notif_title">Downloading the Quran database</string>
+    <string name="db_notif_preparing">Preparing…</string>
+    <string name="db_notif_cancel">Cancel</string>
+    <string name="db_notif_done_title">The Quran database is ready</string>
+    <string name="db_notif_done_body">Version %1$s installed successfully</string>
+    <string name="db_notif_failed_title">Database download failed</string>
+    <string name="db_cancel_download">Cancel download</string>
+    <string name="db_background_limited">Android did not allow the background service. Keep the app open until the download finishes.</string>
+    <string name="db_status_installed">Database status: installed and ready</string>
+    <string name="db_redownload">Re-download database</string>
+    <string name="db_installed_imported">Imported file — version unknown</string>
+    <string name="db_delete_action">Delete database</string>
+    <string name="db_delete_dialog_title">Delete the Quran database?</string>
+    <string name="db_delete_dialog_body">The database file (118 MB) will be removed. Bookmarks and last-read stay on this device. You can download or import it again at any time.</string>
+    <string name="db_delete_confirm">Delete</string>
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_reading">Reading</string>
 </resources>

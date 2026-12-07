@@ -49,6 +49,7 @@ internal fun BoxScope.ReaderContentSwitch(
         when {
             !pagesReady || uiState.isLoading -> Loading()
             uiState.error != null && uiState.pageAyahs.isEmpty() -> SurahErrorState(uiState.error.orEmpty(), retry)
+            !uiState.isDbReady && uiState.pageAyahs.isEmpty() -> SurahDbMissingState()
             uiState.pageAyahs.isEmpty() -> SurahDbMissingState()
             else -> CompositionLocalProvider(LocalOverscrollConfiguration provides null) {
                 SurahPagesPager(
@@ -81,6 +82,7 @@ internal fun BoxScope.ReaderContentSwitch(
         when {
             (uiState.isLoading && uiState.ayat.isEmpty()) || awaitingPlacement -> Loading()
             uiState.error != null && uiState.ayat.isEmpty() -> SurahErrorState(uiState.error.orEmpty(), retry)
+            !uiState.isDbReady && uiState.ayat.isEmpty() -> SurahDbMissingState()
             uiState.ayat.isEmpty() -> SurahDbMissingState()
             else -> CompositionLocalProvider(LocalOverscrollConfiguration provides null) {
                 SurahAyatList(

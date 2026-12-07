@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
@@ -37,14 +35,12 @@ import com.quranwords.ui.theme.ShapeLarge
 import com.quranwords.ui.theme.ShapeMedium
 
 /**
- * Hero header: title + subtitle, the three preference toggles (48dp targets,
+ * Hero header: title + subtitle, the single settings entry (48dp target,
  * Decision 13 vectors) and the search trigger bar.
  */
 @Composable
 fun HomeHeader(
     onOpenSettings: () -> Unit,
-    onToggleDynamicColor: () -> Unit,
-    onToggleDarkMode: () -> Unit,
     onNavigateToSearch: () -> Unit
 ) {
     Box(
@@ -81,20 +77,8 @@ fun HomeHeader(
                     HeroIconButton(
                         icon = Icons.Outlined.Settings,
                         contentDescription = stringResource(R.string.cd_open_settings),
-                        tag = "open_theme_dialog",
+                        tag = "open_settings",
                         onClick = onOpenSettings
-                    )
-                    HeroIconButton(
-                        icon = Icons.Outlined.Palette,
-                        contentDescription = stringResource(R.string.cd_toggle_dynamic_color),
-                        tag = "toggle_dynamic_color",
-                        onClick = onToggleDynamicColor
-                    )
-                    HeroIconButton(
-                        icon = Icons.Outlined.DarkMode,
-                        contentDescription = stringResource(R.string.cd_toggle_dark_mode),
-                        tag = "toggle_dark_mode",
-                        onClick = onToggleDarkMode
                     )
                 }
             }

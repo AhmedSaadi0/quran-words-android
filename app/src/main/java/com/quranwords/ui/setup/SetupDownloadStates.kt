@@ -16,6 +16,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,8 +41,10 @@ internal fun SetupDownloadStates(
     state: SetupDownload,
     latestRelease: DbReleaseInfo?,
     installedVersion: DbInstalledVersion,
+    isReady: Boolean,
     onEvent: (SetupEvent) -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: (() -> Unit)? = null,
+    enabled: Boolean = true
 ) {
     Card(
         modifier = Modifier.fillMaxWidth()
@@ -69,11 +72,11 @@ internal fun SetupDownloadStates(
                 label = "downloadStateCrossfade"
             ) {
                 when (state) {
-                    is SetupDownload.Idle -> IdleState(onEvent)
-                    is SetupDownload.Progress -> ProgressState(state)
-                    is SetupDownload.Extracting -> ExtractingState(state)
+                    is SetupDownload.Idle -> IdleState(isReady, enabled, onEvent)
+                    is SetupDownload.Progress -> ProgressState(state, onEvent)
+                    is SetupDownload.Extracting -> ExtractingState(state, onEvent)
                     is SetupDownload.Completed -> CompletedState(latestRelease, installedVersion, onEvent, onNavigateBack)
-                    is SetupDownload.Error -> ErrorState(state, onEvent)
+                    is SetupDownload.Error -> ErrorState(state, enabled, onEvent)
                 }
             }
         }
@@ -81,21 +84,25 @@ internal fun SetupDownloadStates(
 }
 
 @Composable
-private fun IdleState(onEvent: (SetupEvent) -> Unit) {
+private fun IdleState(isReady: Boolean, enabled: Boolean, onEvent: (SetupEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Text(stringResource(R.string.db_status_ready), style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            stringResource(if (isReady) R.string.db_status_installed else R.string.db_status_ready),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface
+        )
         Button(onClick = { onEvent(SetupEvent.StartDownload) },
+            enabled = enabled,
             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
             shape = ShapeSmall,
             modifier = Modifier.fillMaxWidth().testTag("start_download_button")) {
-            Text(stringResource(R.string.db_start_download))
+            Text(stringResource(if (isReady) R.string.db_redownload else R.string.db_start_download))
         }
     }
 }
 
 @Composable
-private fun ProgressState(state: SetupDownload.Progress) {
+private fun ProgressState(state: SetupDownload.Progress, onEvent: (SetupEvent) -> Unit) {
     val extract = state.isExtractPhase
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -126,11 +133,17 @@ private fun ProgressState(state: SetupDownload.Progress) {
             else stringResource(R.string.db_progress_single, done),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+        TextButton(
+            onClick = { onEvent(SetupEvent.CancelDownload) },
+            modifier = Modifier.testTag("cancel_download_button")
+        ) {
+            Text(stringResource(R.string.db_cancel_download))
+        }
     }
 }
 
 @Composable
-private fun ExtractingState(state: SetupDownload.Extracting) {
+private fun ExtractingState(state: SetupDownload.Extracting, onEvent: (SetupEvent) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
         Text(stringResource(R.string.db_extracting, state.percentage), style = MaterialTheme.typography.titleSmall,
@@ -141,6 +154,12 @@ private fun ExtractingState(state: SetupDownload.Extracting) {
             color = MaterialTheme.colorScheme.primary,
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
+        TextButton(
+            onClick = { onEvent(SetupEvent.CancelDownload) },
+            modifier = Modifier.testTag("cancel_download_button")
+        ) {
+            Text(stringResource(R.string.db_cancel_download))
+        }
     }
 }
 
@@ -149,7 +168,7 @@ private fun CompletedState(
     latestRelease: DbReleaseInfo?,
     installedVersion: DbInstalledVersion,
     onEvent: (SetupEvent) -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: (() -> Unit)?
 ) {
     val pending = latestRelease?.takeIf {
         it.versionCode > installedVersion.versionCode && installedVersion.versionCode > 0
@@ -174,17 +193,19 @@ private fun CompletedState(
             Text(stringResource(R.string.db_install_success_body), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
-        Button(onClick = onNavigateBack,
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-            shape = ShapeSmall,
-            modifier = Modifier.fillMaxWidth().testTag("finish_setup_button")) {
-            Text(stringResource(R.string.db_back_to_app))
+        if (onNavigateBack != null) {
+            Button(onClick = onNavigateBack,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                shape = ShapeSmall,
+                modifier = Modifier.fillMaxWidth().testTag("finish_setup_button")) {
+                Text(stringResource(R.string.db_back_to_app))
+            }
         }
     }
 }
 
 @Composable
-private fun ErrorState(state: SetupDownload.Error, onEvent: (SetupEvent) -> Unit) {
+private fun ErrorState(state: SetupDownload.Error, enabled: Boolean, onEvent: (SetupEvent) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.fillMaxWidth()) {
         Text(stringResource(R.string.db_download_failed), style = MaterialTheme.typography.titleSmall,
@@ -193,6 +214,7 @@ private fun ErrorState(state: SetupDownload.Error, onEvent: (SetupEvent) -> Unit
             color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         if (state.error != SetupError.APP_UPDATE_REQUIRED) {
             Button(onClick = { onEvent(SetupEvent.StartDownload) },
+                enabled = enabled,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                 shape = ShapeSmall,
                 modifier = Modifier.fillMaxWidth().testTag("retry_download_button")) {

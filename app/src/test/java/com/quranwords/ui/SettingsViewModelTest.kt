@@ -60,4 +60,22 @@ class SettingsViewModelTest {
         advanceUntilIdle()
         assertEquals(true, prefs.dynamicColorState.value)
     }
+
+    @Test
+    fun reading_preferences_are_written_with_clamping() = runTest {
+        val prefs = FakeUserPreferences()
+        val vm = viewModel(prefs)
+        advanceUntilIdle()
+
+        vm.onEvent(SettingsEvent.FontSizeChanged(30f))
+        vm.onEvent(SettingsEvent.ReadingModeChanged(1))
+        vm.onEvent(SettingsEvent.SwapWordGesturesChanged(true))
+        advanceUntilIdle()
+
+        assertEquals(30f, prefs.fontSizeState.value, 0.0001f)
+        assertEquals(1, prefs.readingModeState.value)
+        assertEquals(true, prefs.swapWordGesturesState.value)
+        assertEquals(30f, vm.uiState.value.fontSize, 0.0001f)
+        assertEquals(1, vm.uiState.value.readingMode)
+    }
 }

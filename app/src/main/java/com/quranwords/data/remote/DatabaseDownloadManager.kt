@@ -3,35 +3,37 @@ package com.quranwords.data.remote
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import com.quranwords.core.di.IoDispatcher
 import com.quranwords.core.util.DatabaseConstants
+import com.quranwords.data.local.QuranDbConnection
 import com.quranwords.domain.model.DbReleaseInfo
 import com.quranwords.domain.model.DownloadError
 import com.quranwords.domain.model.DownloadPhase
 import com.quranwords.domain.model.DownloadState
 import com.quranwords.domain.repository.DatabaseDownloadRepository
-import kotlinx.coroutines.Dispatchers
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import java.util.zip.ZipInputStream
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
-import java.util.zip.ZipInputStream
 
-class DatabaseDownloadManager(
+class DatabaseDownloadManager @Inject constructor(
     private val context: Context,
-    private val client: OkHttpClient
+    private val client: OkHttpClient,
+    private val dbConnection: QuranDbConnection,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : DatabaseDownloadRepository {
     private val dbName = DatabaseConstants.DB_NAME
-
-    override fun isDatabaseReady(): Boolean {
-        val dbFile = context.getDatabasePath(dbName)
-        return dbFile.exists() && dbFile.length() > DatabaseConstants.DB_MIN_READY_SIZE
-    }
-
-    fun getDatabaseFile(): File = context.getDatabasePath(dbName)
 
     override fun downloadRelease(info: DbReleaseInfo): Flow<DownloadState> = flow {
         val targetFile = context.getDatabasePath(dbName)
@@ -54,8 +56,14 @@ class DatabaseDownloadManager(
                 val mapped = (percent * 0.8).toInt().coerceIn(0, 80)
                 emit(DownloadState.Progress(mapped, done, total, speed, DownloadPhase.DOWNLOAD))
             }
+        } catch (e: CancellationException) {
+            zipTmp.takeIf { it.exists() }?.delete()
+            dbTmp.takeIf { it.exists() }?.delete()
+            throw e
         } catch (e: Exception) {
             zipTmp.takeIf { it.exists() }?.delete()
+            dbTmp.takeIf { it.exists() }?.delete()
+            currentCoroutineContext().ensureActive()
             emit(DownloadState.Error(DownloadError.NETWORK, e.message))
             return@flow
         }
@@ -89,6 +97,10 @@ class DatabaseDownloadManager(
                     )
                 )
             }
+        } catch (e: CancellationException) {
+            zipTmp.takeIf { it.exists() }?.delete()
+            dbTmp.takeIf { it.exists() }?.delete()
+            throw e
         } catch (e: Exception) {
             zipTmp.takeIf { it.exists() }?.delete()
             dbTmp.takeIf { it.exists() }?.delete()
@@ -109,12 +121,12 @@ class DatabaseDownloadManager(
             return@flow
         }
 
-        if (installDbFile(dbTmp, targetFile)) {
+        if (installDbFile(dbTmp)) {
             emit(DownloadState.Completed(info.versionCode, info.versionName))
         } else {
             emit(DownloadState.Error(DownloadError.INSTALL_FAILED))
         }
-    }.flowOn(Dispatchers.IO)
+    }.flowOn(ioDispatcher)
 
     override fun importDatabase(uri: String): Flow<DownloadState> = flow {
         val sourceUri = Uri.parse(uri)
@@ -171,17 +183,22 @@ class DatabaseDownloadManager(
                 emit(DownloadState.Error(DownloadError.BAD_PICK))
                 return@flow
             }
-            if (installDbFile(candidate, targetFile)) {
+            if (installDbFile(candidate)) {
                 emit(DownloadState.Completed())
             } else {
                 emit(DownloadState.Error(DownloadError.INSTALL_FAILED))
             }
+        } catch (e: CancellationException) {
+            stagingTmp.takeIf { it.exists() }?.delete()
+            dbTmp.takeIf { it.exists() }?.delete()
+            throw e
         } catch (e: Exception) {
             stagingTmp.takeIf { it.exists() }?.delete()
             dbTmp.takeIf { it.exists() }?.delete()
+            currentCoroutineContext().ensureActive()
             emit(DownloadState.Error(DownloadError.IMPORT_FAILED, e.localizedMessage))
         }
-    }.flowOn(Dispatchers.IO)
+    }.flowOn(ioDispatcher)
 
     private suspend fun downloadUrlToFile(
         url: String,
@@ -194,39 +211,47 @@ class DatabaseDownloadManager(
             .url(url)
             .header("User-Agent", "QuranWordsApp/1.0")
             .build()
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IllegalStateException("Server error: code ${response.code}")
-            val body = response.body ?: throw IllegalStateException("Empty server response")
-            val totalBytes = if (body.contentLength() > 0) body.contentLength() else totalEstimate
-            var downloaded = 0L
-            val buffer = ByteArray(64 * 1024)
-            var lastTime = System.currentTimeMillis()
-            var bytesSince = 0L
-            var speed = 0L
-            var lastPercent = -1
-            body.byteStream().use { input ->
-                FileOutputStream(dest).use { output ->
-                    var read: Int
-                    while (input.read(buffer).also { read = it } != -1) {
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        bytesSince += read
-                        val now = System.currentTimeMillis()
-                        val elapsed = now - lastTime
-                        if (elapsed >= 500) {
-                            speed = (bytesSince * 1000) / (elapsed * 1024)
-                            lastTime = now
-                            bytesSince = 0
-                        }
-                        val percent = ((downloaded * 100) / totalBytes.coerceAtLeast(1)).toInt().coerceIn(0, 100)
-                        if (percent != lastPercent || elapsed >= 500) {
-                            lastPercent = percent
-                            onProgress(percent, downloaded, totalBytes, speed)
+        val call = client.newCall(request)
+        // Coroutine cancellation must interrupt the blocking socket read.
+        val cancelHandle = currentCoroutineContext()[Job]?.invokeOnCompletion { call.cancel() }
+        try {
+            call.execute().use { response ->
+                if (!response.isSuccessful) throw IllegalStateException("Server error: code ${response.code}")
+                val body = response.body ?: throw IllegalStateException("Empty server response")
+                val totalBytes = if (body.contentLength() > 0) body.contentLength() else totalEstimate
+                var downloaded = 0L
+                val buffer = ByteArray(64 * 1024)
+                var lastTime = System.currentTimeMillis()
+                var bytesSince = 0L
+                var speed = 0L
+                var lastPercent = -1
+                body.byteStream().use { input ->
+                    FileOutputStream(dest).use { output ->
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            currentCoroutineContext().ensureActive()
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            bytesSince += read
+                            val now = System.currentTimeMillis()
+                            val elapsed = now - lastTime
+                            if (elapsed >= 500) {
+                                speed = (bytesSince * 1000) / (elapsed * 1024)
+                                lastTime = now
+                                bytesSince = 0
+                            }
+                            val percent = ((downloaded * 100) / totalBytes.coerceAtLeast(1)).toInt().coerceIn(0, 100)
+                            if (percent != lastPercent || elapsed >= 500) {
+                                lastPercent = percent
+                                onProgress(percent, downloaded, totalBytes, speed)
+                            }
                         }
                     }
                 }
+                if (dest.length() <= 0) throw IllegalStateException("Downloaded file is empty")
             }
-            if (dest.length() <= 0) throw IllegalStateException("Downloaded file is empty")
+        } finally {
+            cancelHandle?.dispose()
         }
     }
 
@@ -244,6 +269,7 @@ class DatabaseDownloadManager(
         var lastPercent = -1
         var read: Int
         while (input.read(buffer).also { read = it } != -1) {
+            currentCoroutineContext().ensureActive()
             output.write(buffer, 0, read)
             done += read
             bytesSince += read
@@ -280,6 +306,7 @@ class DatabaseDownloadManager(
                             val buffer = ByteArray(64 * 1024)
                             var read: Int
                             while (zis.read(buffer).also { read = it } != -1) {
+                                currentCoroutineContext().ensureActive()
                                 output.write(buffer, 0, read)
                                 written += read
                                 if (totalEntry > 0) {
@@ -306,26 +333,5 @@ class DatabaseDownloadManager(
         return base == DatabaseConstants.ZIP_ENTRY_NAME || base.endsWith(".db")
     }
 
-    private fun installDbFile(staging: File, target: File): Boolean {
-        try {
-            com.quranwords.data.local.QuranDatabase.closeIfNeeded()
-        } catch (_: Exception) {
-        }
-        return try {
-            val parent = target.parentFile
-            File(parent, "${DatabaseConstants.DB_NAME}-wal").takeIf { it.exists() }?.delete()
-            File(parent, "${DatabaseConstants.DB_NAME}-shm").takeIf { it.exists() }?.delete()
-            File(parent, "${DatabaseConstants.DB_NAME}-journal").takeIf { it.exists() }?.delete()
-            if (target.exists()) target.delete()
-            if (staging.renameTo(target)) {
-                true
-            } else {
-                staging.copyTo(target, overwrite = true)
-                staging.delete()
-                target.exists() && target.length() > DatabaseConstants.DB_MIN_READY_SIZE
-            }
-        } catch (_: Exception) {
-            false
-        }
-    }
+    private fun installDbFile(staging: File): Boolean = dbConnection.replaceFrom(staging)
 }

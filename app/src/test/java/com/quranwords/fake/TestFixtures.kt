@@ -2,6 +2,7 @@ package com.quranwords.fake
 
 import com.quranwords.domain.model.Ayah
 import com.quranwords.domain.model.AyahOccurrenceModel
+import com.quranwords.domain.model.DatabaseReadiness
 import com.quranwords.domain.model.DerivativeModel
 import com.quranwords.domain.model.MasdarModel
 import com.quranwords.domain.model.RootDetail
@@ -15,7 +16,13 @@ import com.quranwords.core.util.Result
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+
+/** Ready-by-default DB flow for fakes that do not exercise install state. */
+internal fun readyReadiness(): StateFlow<DatabaseReadiness> = MutableStateFlow(
+    DatabaseReadiness(isReady = true, initialized = true)
+)
 
 /** StateFlow-backed fake of the preferences contract for VM tests. */
 class FakeUserPreferences(
@@ -235,6 +242,5 @@ class FakeQuranRepository(
         (topRoots.ifEmpty { roots }).take(limit)
 
     override suspend fun getPagesForSurah(surahId: Int): List<Int> = emptyList()
-    override fun isDatabaseReady(): Boolean = true
-    override fun closeDb() = Unit
+    override val dbReadiness: StateFlow<DatabaseReadiness> = readyReadiness()
 }
