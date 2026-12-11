@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -73,7 +74,10 @@ fun AyahSearchCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(R.string.search_ayah_ref, ayah.surah, ayah.ayah) + pageJuzSuffix(ayah),
+                    text = stringResource(
+                        R.string.search_ayah_ref,
+                        surahDisplayName(ayah.surah), ayah.surah, ayah.ayah
+                    ) + pageJuzSuffix(ayah),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -95,6 +99,13 @@ fun AyahSearchCard(
             HighlightedAyahText(text = ayah.textUthmani, query = query, ayahNumber = ayah.ayah)
         }
     }
+}
+
+@Composable
+private fun surahDisplayName(surahId: Int): String {
+    val isArabic = (LocalConfiguration.current.locales.get(0)?.language ?: "ar").startsWith("ar")
+    return com.quranwords.core.util.SurahMetadata.SURAHS.getOrNull(surahId - 1)
+        ?.let { if (isArabic) it.nameAr else it.nameEn }.orEmpty()
 }
 
 @Composable

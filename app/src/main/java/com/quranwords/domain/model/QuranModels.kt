@@ -168,5 +168,15 @@ data class SearchResult(
     val ayat: List<Ayah> = emptyList(),
     val words: List<WordToken> = emptyList(),
     val surahs: List<Surah> = emptyList(),
-    val exactReference: Ayah? = null
+    val exactReference: Ayah? = null,
+    /** Real hit totals from COUNT queries — never the loaded page size. */
+    val totals: SearchTotals = SearchTotals()
+)
+
+data class SearchTotals(
+    val roots: Int = 0,
+    val masadir: Int = 0,
+    val derivatives: Int = 0,
+    val ayat: Int = 0,
+    val words: Int = 0
 )

@@ -4,6 +4,7 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import com.quranwords.data.local.QuranDbConnection
 import com.quranwords.data.local.db.RootProjection
+import com.quranwords.data.local.search.BuiltQuery
 import com.quranwords.data.local.search.SearchQueryBuilder
 import com.quranwords.core.util.ArabicNormalizer
 import com.quranwords.core.util.Result
@@ -25,6 +26,7 @@ import com.quranwords.domain.model.RootItem
 import com.quranwords.domain.model.RootMeaningModel
 import com.quranwords.domain.model.RootWordModel
 import com.quranwords.domain.model.SearchResult
+import com.quranwords.domain.model.SearchTotals
 import com.quranwords.domain.model.Surah
 import com.quranwords.domain.model.WordToken
 import com.quranwords.domain.repository.QuranRepository
@@ -930,7 +932,7 @@ class QuranRepositoryImpl @Inject constructor(
             roots = searchRootsPaged(trimmed, pageSize, 0),
             masadir = searchMasadirPaged(trimmed, pageSize, 0),
             derivatives = searchDerivativesPaged(trimmed, pageSize, 0),
-            ayat = searchAyatPaged(trimmed, pageSize, 0, null),
+            ayat = searchAyatPaged(trimmed, pageSize, 0),
             words = searchWordsPaged(trimmed, pageSize, 0)
         )
     }
@@ -969,10 +971,8 @@ class QuranRepositoryImpl @Inject constructor(
         dbConnection.withDb { db ->
             val list = mutableListOf<MasdarModel>()
             try {
-                val cursor = db.rawQuery(
-                    "SELECT id, form, masdar_ar, pattern, is_attested, source, root_id FROM masadir WHERE masdar_plain LIKE ? OR masdar_ar LIKE ? LIMIT ? OFFSET ?",
-                    arrayOf("%$normalized%", "%$trimmed%", limit.toString(), offset.toString())
-                )
+                val built = SearchQueryBuilder.masadirSearchQuery(trimmed, normalized, limit, offset)
+                val cursor = db.rawQuery(built.sql, built.args.map { it.toString() }.toTypedArray())
                 cursor.use {
                     while (it.moveToNext()) {
                         list.add(
@@ -1002,10 +1002,8 @@ class QuranRepositoryImpl @Inject constructor(
         dbConnection.withDb { db ->
             val list = mutableListOf<DerivativeModel>()
             try {
-                val cursor = db.rawQuery(
-                    "SELECT id, form_ar, pattern, derivative_type, is_quranic, source, root_id FROM derivatives WHERE form_plain LIKE ? OR form_ar LIKE ? LIMIT ? OFFSET ?",
-                    arrayOf("%$normalized%", "%$trimmed%", limit.toString(), offset.toString())
-                )
+                val built = SearchQueryBuilder.derivativesSearchQuery(trimmed, normalized, limit, offset)
+                val cursor = db.rawQuery(built.sql, built.args.map { it.toString() }.toTypedArray())
                 cursor.use {
                     while (it.moveToNext()) {
                         list.add(
@@ -1028,17 +1026,15 @@ class QuranRepositoryImpl @Inject constructor(
         }.orEmpty()
     }
 
-    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Int?): List<Ayah> = withContext(ioDispatcher) {
+    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Set<Int>): List<Ayah> = withContext(ioDispatcher) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
         val normalized = ArabicNormalizer.normalizeAr(trimmed)
         val ayat = dbConnection.withDb { db ->
             val list = mutableListOf<Ayah>()
             try {
-                val cursor = db.rawQuery(
-                    "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number FROM ayat WHERE text_uthmani_plain LIKE ? OR text_imlaei LIKE ? LIMIT ? OFFSET ?",
-                    arrayOf("%$normalized%", "%$trimmed%", limit.toString(), offset.toString())
-                )
+                val built = SearchQueryBuilder.ayatSearchQuery(trimmed, normalized, limit, offset, surahFilter)
+                val cursor = db.rawQuery(built.sql, built.args.map { it.toString() }.toTypedArray())
                 cursor.use {
                     while (it.moveToNext()) {
                         list.add(
@@ -1065,9 +1061,31 @@ class QuranRepositoryImpl @Inject constructor(
         }
         if (ayat != null) return@withContext ayat
         getSeedAyat(1).filter {
-            (surahFilter == null || it.surah == surahFilter) &&
+            (surahFilter.isEmpty() || it.surah in surahFilter) &&
                 (it.textUthmaniPlain.contains(normalized) || it.textImlaei.contains(trimmed))
         }.drop(offset).take(limit)
+    }
+
+    override suspend fun countSearch(query: String, surahFilter: Set<Int>): SearchTotals = withContext(ioDispatcher) {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) return@withContext SearchTotals()
+        val normalized = ArabicNormalizer.normalizeAr(trimmed)
+        dbConnection.withDb { db ->
+            fun countOf(built: BuiltQuery): Int = try {
+                db.rawQuery(built.sql, built.args.map { it.toString() }.toTypedArray()).use { c ->
+                    if (c.moveToFirst()) c.getInt(0) else 0
+                }
+            } catch (e: Exception) {
+                0 // A failed count must not hide results.
+            }
+            SearchTotals(
+                roots = countOf(SearchQueryBuilder.rootsCountQuery(trimmed, normalized)),
+                masadir = countOf(SearchQueryBuilder.masadirCountQuery(trimmed, normalized)),
+                derivatives = countOf(SearchQueryBuilder.derivativesCountQuery(trimmed, normalized)),
+                ayat = countOf(SearchQueryBuilder.ayatCountQuery(trimmed, normalized, surahFilter)),
+                words = countOf(SearchQueryBuilder.wordsCountQuery(trimmed, normalized))
+            )
+        } ?: SearchTotals()
     }
 
     override suspend fun searchWordsPaged(query: String, limit: Int, offset: Int): List<WordToken> = withContext(ioDispatcher) {

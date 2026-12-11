@@ -19,8 +19,8 @@ enum class RootDetailTab(
     val contentId: Int,
 ) {
     AI_SUMMARY(R.string.tab_ai_summary, 5),
-    MEANINGS(R.string.tab_meanings, 0),
     AYAT(R.string.tab_ayat, 4),
+    MEANINGS(R.string.tab_meanings, 0),
     WORDS(R.string.tab_words, 3),
     MASADIR(R.string.tab_masadir, 1),
     DERIVATIVES(R.string.tab_derivatives, 2),

@@ -47,8 +47,8 @@ private fun previewState() = RootDetailUiState(
     hasAiMeta = true,
     tabs = listOf(
         RootDetailTabUi(RootDetailTab.AI_SUMMARY, 2),
-        RootDetailTabUi(RootDetailTab.MEANINGS, 2),
         RootDetailTabUi(RootDetailTab.AYAT, 319),
+        RootDetailTabUi(RootDetailTab.MEANINGS, 2),
         RootDetailTabUi(RootDetailTab.WORDS, 2),
         RootDetailTabUi(RootDetailTab.MASADIR, 1),
         RootDetailTabUi(RootDetailTab.DERIVATIVES, 1)

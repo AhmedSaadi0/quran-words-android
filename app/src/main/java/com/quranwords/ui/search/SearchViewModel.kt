@@ -35,7 +35,7 @@ class SearchViewModel @Inject constructor(
     private val _results = MutableStateFlow(SearchResult())
     private val _scope = MutableStateFlow(SearchScope.ALL)
     private val _lexiconSubScope = MutableStateFlow(LexiconSubScope.ROOTS)
-    private val _surahFilter = MutableStateFlow<Int?>(null)
+    private val _surahFilter = MutableStateFlow<Set<Int>>(emptySet())
     private val _recentSearches = MutableStateFlow<List<String>>(emptyList())
     private val _topRoots = MutableStateFlow<List<RootItem>>(emptyList())
     private val _bookmarkedAyat = MutableStateFlow<Set<String>>(emptySet())
@@ -80,7 +80,7 @@ class SearchViewModel @Inject constructor(
         val results: SearchResult,
         val scope: SearchScope,
         val subScope: LexiconSubScope,
-        val surahFilter: Int?
+        val surahFilter: Set<Int>
     )
 
     private data class ResultFlows(
@@ -120,7 +120,7 @@ class SearchViewModel @Inject constructor(
             is SearchEvent.NearingEnd -> loadMoreIfNeeded(event.tab, event.lastVisibleIndex)
             is SearchEvent.ScopeChanged -> _scope.value = event.scope
             is SearchEvent.LexiconSubScopeChanged -> _lexiconSubScope.value = event.subScope
-            is SearchEvent.SurahFilterChanged -> { _surahFilter.value = event.surahId; runSearch(_query.value) }
+            is SearchEvent.SurahFilterChanged -> { _surahFilter.value = event.surahIds; runSearch(_query.value) }
             is SearchEvent.RecentSearchSelected -> onQueryChanged(event.query)
             is SearchEvent.RecentSearchRemoved -> viewModelScope.launch { preferences.removeRecentSearch(event.query) }
             SearchEvent.ClearRecents -> viewModelScope.launch { preferences.clearRecentSearches() }

@@ -19,7 +19,7 @@ import javax.inject.Inject
 class SearchUseCase @Inject constructor(
     private val repository: QuranRepository
 ) {
-    suspend operator fun invoke(query: String, surahFilter: Int? = null): Result<SearchResult> {
+    suspend operator fun invoke(query: String, surahFilter: Set<Int> = emptySet()): Result<SearchResult> {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return Result.Success(SearchResult())
         if (ArabicNormalizer.normalizeAr(trimmed).isBlank()) return Result.Success(SearchResult())
@@ -37,10 +37,11 @@ class SearchUseCase @Inject constructor(
         return try {
             val base = repository.searchAll(trimmed)
             val exact = ref?.let { (s, a) -> repository.getAyahDirect(s, a) }
-            val ayat = if (surahFilter != null) {
+            val ayat = if (surahFilter.isNotEmpty()) {
                 repository.searchAyatPaged(trimmed, com.quranwords.core.util.DatabaseConstants.SEARCH_PAGE_SIZE, 0, surahFilter)
             } else base.ayat
-            Result.Success(base.copy(exactReference = exact, surahs = surahs, ayat = ayat))
+            val totals = repository.countSearch(trimmed, surahFilter)
+            Result.Success(base.copy(exactReference = exact, surahs = surahs, ayat = ayat, totals = totals))
         } catch (e: Exception) {
             Result.Error(e.message ?: "Search failed", e)
         }

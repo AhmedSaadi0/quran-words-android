@@ -27,7 +27,7 @@ class TouchTargetSizeTest {
         compose.setContent {
             MyApplicationTheme {
                 FontSizeControls(fontSize = 24f, onFontSizeChange = {})
-                AyahSurahFilterBar(selectedSurahId = null, onSelect = {})
+                AyahSurahFilterBar(selectedSurahIds = emptySet(), onFilterChange = {})
                 AiSummaryTab(
                     extended = AiExtendedSummary(hissi = AiExtendedSection("text")),
                     aiMetaLine = null,

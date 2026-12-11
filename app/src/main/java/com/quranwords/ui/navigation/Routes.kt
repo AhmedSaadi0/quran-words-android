@@ -42,8 +42,12 @@ data class RootDetail(val rootId: Int)
 @Serializable
 data class WordAyat(val rootId: Int, val wordId: Int)
 
+/**
+ * `autoFocus` opens the keyboard immediately (Home search bar entry);
+ * bottom-nav entries leave it false so the field waits for a tap.
+ */
 @Serializable
-data object Search
+data class Search(val autoFocus: Boolean = false)
 
 @Serializable
 data object Settings

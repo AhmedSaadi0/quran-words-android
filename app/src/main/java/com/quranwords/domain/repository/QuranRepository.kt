@@ -9,6 +9,7 @@ import com.quranwords.domain.model.RootDetail
 import com.quranwords.domain.model.RootItem
 import com.quranwords.domain.model.RootWordModel
 import com.quranwords.domain.model.SearchResult
+import com.quranwords.domain.model.SearchTotals
 import com.quranwords.domain.model.Surah
 import com.quranwords.domain.model.WordToken
 import com.quranwords.core.util.Result
@@ -52,7 +53,9 @@ interface QuranRepository {
     suspend fun searchRootsPaged(query: String, limit: Int, offset: Int): List<RootItem>
     suspend fun searchMasadirPaged(query: String, limit: Int, offset: Int): List<MasdarModel>
     suspend fun searchDerivativesPaged(query: String, limit: Int, offset: Int): List<DerivativeModel>
-    suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Int? = null): List<Ayah>
+    suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Set<Int> = emptySet()): List<Ayah>
+    /** Real hit totals for every scope (COUNT queries), not the loaded page sizes. */
+    suspend fun countSearch(query: String, surahFilter: Set<Int> = emptySet()): SearchTotals
     suspend fun searchWordsPaged(query: String, limit: Int, offset: Int): List<WordToken>
     suspend fun getAyahDirect(surahId: Int, ayahNum: Int): Ayah?
     suspend fun getSurahForPage(pageNumber: Int): Pair<Int, Int>?

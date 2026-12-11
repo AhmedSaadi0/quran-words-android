@@ -67,7 +67,7 @@ private val bottomNavItems = listOf(
     BottomNavItem(Home, R.string.nav_home, Icons.Filled.Home, "nav_home"),
     BottomNavItem(SurahIndex, R.string.nav_surahs, Icons.AutoMirrored.Filled.MenuBook, "nav_surahs"),
     BottomNavItem(Roots, R.string.nav_roots, Icons.Filled.Eco, "nav_roots"),
-    BottomNavItem(Search, R.string.nav_search, Icons.Filled.Search, "nav_search"),
+    BottomNavItem(Search(), R.string.nav_search, Icons.Filled.Search, "nav_search"),
     BottomNavItem(Guide, R.string.nav_guide, Icons.Filled.Architecture, "nav_guide")
 )
 
@@ -168,7 +168,7 @@ fun AppNavigation(
                         onNavigateToRootDetail = { rootId ->
                             navController.navigate(RootDetail(rootId))
                         },
-                        onNavigateToSearch = { navController.navigate(Search) },
+                        onNavigateToSearch = { navController.navigate(Search(autoFocus = true)) },
                         onNavigateToGuide = { navController.navigate(Guide) },
                         onNavigateToSetup = { navController.navigate(Setup) },
                         onNavigateToBookmarks = { navController.navigate(Bookmarks) },
@@ -252,8 +252,10 @@ fun AppNavigation(
                     )
                 }
 
-                composable<Search> {
+                composable<Search> { backStackEntry ->
+                    val route: Search = backStackEntry.toRoute()
                     SearchRoute(
+                        autoFocus = route.autoFocus,
                         onNavigateBack = { navController.popBackStack() },
                         onNavigateToRootDetail = { rootId ->
                             navController.navigate(RootDetail(rootId))

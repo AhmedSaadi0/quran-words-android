@@ -199,7 +199,7 @@
     <string name="search_no_ayat">No matching ayat</string>
     <string name="search_masdar_line">Root: %1$s • Pattern: %2$s</string>
     <string name="search_derivative_line">%1$s • Pattern: %2$s</string>
-    <string name="search_ayah_ref">Surah no. %1$d • Ayah %2$d</string>
+    <string name="search_ayah_ref">Surah %1$s (%2$d) • Ayah %3$d</string>
     <string name="search_scope_all">All</string>
     <string name="search_scope_ayahs">Ayat</string>
     <string name="search_scope_words">Words &amp; meaning</string>
@@ -224,6 +224,7 @@
     <string name="search_page_suffix"> • Page %1$s</string>
     <string name="search_juz_suffix"> • Juz %1$s</string>
     <string name="search_surah_filter_selected">Surah %1$s</string>
+    <string name="search_surah_filter_count">Surahs (%1$d)</string>
     <string name="search_surah_menu_item">%1$s. Surah %2$s</string>
     <string name="search_no_words">No matching words</string>
     <string name="search_no_surahs">No matching surahs</string>

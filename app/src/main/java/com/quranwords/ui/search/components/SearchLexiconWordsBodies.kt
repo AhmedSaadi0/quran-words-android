@@ -37,9 +37,9 @@ fun SearchLexiconBody(
 ) {
     Column(modifier = modifier.fillMaxSize()) {
         Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LexiconSubTab(stringResource(R.string.search_tab_roots, uiState.results.roots.size), uiState.lexiconSubScope == LexiconSubScope.ROOTS) { onSubScope(LexiconSubScope.ROOTS) }
-            LexiconSubTab(stringResource(R.string.search_tab_masadir, uiState.results.masadir.size), uiState.lexiconSubScope == LexiconSubScope.MASADIR) { onSubScope(LexiconSubScope.MASADIR) }
-            LexiconSubTab(stringResource(R.string.search_tab_derivatives, uiState.results.derivatives.size), uiState.lexiconSubScope == LexiconSubScope.DERIVATIVES) { onSubScope(LexiconSubScope.DERIVATIVES) }
+            LexiconSubTab(stringResource(R.string.search_tab_roots, uiState.results.totals.roots), uiState.lexiconSubScope == LexiconSubScope.ROOTS) { onSubScope(LexiconSubScope.ROOTS) }
+            LexiconSubTab(stringResource(R.string.search_tab_masadir, uiState.results.totals.masadir), uiState.lexiconSubScope == LexiconSubScope.MASADIR) { onSubScope(LexiconSubScope.MASADIR) }
+            LexiconSubTab(stringResource(R.string.search_tab_derivatives, uiState.results.totals.derivatives), uiState.lexiconSubScope == LexiconSubScope.DERIVATIVES) { onSubScope(LexiconSubScope.DERIVATIVES) }
         }
         when (uiState.lexiconSubScope) {
             LexiconSubScope.ROOTS -> {
@@ -90,7 +90,7 @@ fun SearchWordsBody(
         return
     }
     LazyColumn(state = listState, modifier = modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item(key = "count") { SectionHeader(title = stringResource(R.string.search_section_words, uiState.results.words.size)) }
+        item(key = "count") { SectionHeader(title = stringResource(R.string.search_section_words, uiState.results.totals.words)) }
         items(uiState.results.words, key = { it.wordId }) { WordSearchCard(word = it, onClick = { onSelectWord(it) }) }
         if (uiState.isLoadingMore) item(key = "lm") { SearchLoadingView() }
         item(key = "spacer") { Spacer(modifier = Modifier.height(24.dp)) }

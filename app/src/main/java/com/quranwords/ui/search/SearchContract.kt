@@ -28,7 +28,7 @@ data class SearchUiState(
     val results: SearchResult = SearchResult(),
     val scope: SearchScope = SearchScope.ALL,
     val lexiconSubScope: LexiconSubScope = LexiconSubScope.ROOTS,
-    val surahFilter: Int? = null,
+    val surahFilter: Set<Int> = emptySet(),
     val recentSearches: List<String> = emptyList(),
     val topRoots: List<com.quranwords.domain.model.RootItem> = emptyList(),
     val bookmarkedAyat: Set<String> = emptySet(),
@@ -44,7 +44,7 @@ sealed interface SearchEvent {
     data class NearingEnd(val tab: SearchTab, val lastVisibleIndex: Int) : SearchEvent
     data class ScopeChanged(val scope: SearchScope) : SearchEvent
     data class LexiconSubScopeChanged(val subScope: LexiconSubScope) : SearchEvent
-    data class SurahFilterChanged(val surahId: Int?) : SearchEvent
+    data class SurahFilterChanged(val surahIds: Set<Int>) : SearchEvent
     data class RecentSearchSelected(val query: String) : SearchEvent
     data class RecentSearchRemoved(val query: String) : SearchEvent
     data object ClearRecents : SearchEvent

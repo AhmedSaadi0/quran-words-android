@@ -74,7 +74,8 @@ private class FakeQuranRepository(
     override suspend fun searchRootsPaged(query: String, limit: Int, offset: Int): List<RootItem> = emptyList()
     override suspend fun searchMasadirPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.MasdarModel> = emptyList()
     override suspend fun searchDerivativesPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.DerivativeModel> = emptyList()
-    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Int?): List<Ayah> = emptyList()
+    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Set<Int>): List<Ayah> = emptyList()
+    override suspend fun countSearch(query: String, surahFilter: Set<Int>): com.quranwords.domain.model.SearchTotals = com.quranwords.domain.model.SearchTotals()
     override suspend fun searchWordsPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.WordToken> = emptyList()
     override suspend fun getAyahDirect(surahId: Int, ayahNum: Int): Ayah? = null
     override suspend fun getSurahForPage(pageNumber: Int): Pair<Int, Int>? = null

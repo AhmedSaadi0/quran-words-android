@@ -52,9 +52,9 @@ fun SearchAllSectionsView(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SectionHeader(title = stringResource(R.string.search_section_words, results.words.size))
+                    SectionHeader(title = stringResource(R.string.search_section_words, results.totals.words))
                     if (results.words.size > 4) {
-                        TextButton(onClick = onSeeAllWords) { Text(text = stringResource(R.string.search_see_all, results.words.size), fontSize = AppTextSize.Small) }
+                        TextButton(onClick = onSeeAllWords) { Text(text = stringResource(R.string.search_see_all, results.totals.words), fontSize = AppTextSize.Small) }
                     }
                 }
             }
@@ -62,7 +62,7 @@ fun SearchAllSectionsView(
         }
         if (results.roots.isNotEmpty()) {
             item(key = "sec_roots") {
-                SectionHeader(title = stringResource(R.string.search_section_roots, results.roots.size))
+                SectionHeader(title = stringResource(R.string.search_section_roots, results.totals.roots))
             }
             items(results.roots.take(4), key = { "r_${it.id}" }) { RootSearchCard(root = it, onClick = { onSelectRoot(it.id) }) }
         }
@@ -73,9 +73,9 @@ fun SearchAllSectionsView(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    SectionHeader(title = stringResource(R.string.search_section_ayat, results.ayat.size))
+                    SectionHeader(title = stringResource(R.string.search_section_ayat, results.totals.ayat))
                     if (results.ayat.size > 5) {
-                        TextButton(onClick = onSeeAllAyahs) { Text(text = stringResource(R.string.search_see_all, results.ayat.size), fontSize = AppTextSize.Small) }
+                        TextButton(onClick = onSeeAllAyahs) { Text(text = stringResource(R.string.search_see_all, results.totals.ayat), fontSize = AppTextSize.Small) }
                     }
                 }
             }
@@ -92,7 +92,7 @@ fun SearchAllSectionsView(
             if (results.ayat.size > 5) {
                 item(key = "see_all_ayat") {
                     OutlinedButton(onClick = onSeeAllAyahs, modifier = Modifier.fillMaxWidth()) {
-                        Text(text = stringResource(R.string.search_see_all, results.ayat.size - 5))
+                        Text(text = stringResource(R.string.search_see_all, results.totals.ayat - 5))
                     }
                 }
             }

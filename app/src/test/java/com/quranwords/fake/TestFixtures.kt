@@ -220,10 +220,21 @@ class FakeQuranRepository(
         return searchResult.derivatives.drop(offset).take(limit)
     }
 
-    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Int?): List<Ayah> {
+    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Set<Int>): List<Ayah> {
         if (failSearch) throw IllegalStateException("search failed")
-        val filtered = searchResult.ayat.filter { surahFilter == null || it.surah == surahFilter }
+        val filtered = searchResult.ayat.filter { surahFilter.isEmpty() || it.surah in surahFilter }
         return filtered.drop(offset).take(limit)
+    }
+
+    override suspend fun countSearch(query: String, surahFilter: Set<Int>): com.quranwords.domain.model.SearchTotals {
+        if (failSearch) throw IllegalStateException("search failed")
+        return com.quranwords.domain.model.SearchTotals(
+            roots = searchResult.roots.size,
+            masadir = searchResult.masadir.size,
+            derivatives = searchResult.derivatives.size,
+            ayat = searchResult.ayat.count { surahFilter.isEmpty() || it.surah in surahFilter },
+            words = searchResult.words.size
+        )
     }
 
     override suspend fun searchWordsPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.WordToken> {

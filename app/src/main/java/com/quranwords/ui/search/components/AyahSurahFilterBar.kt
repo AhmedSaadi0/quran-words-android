@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -40,14 +41,19 @@ import com.quranwords.ui.theme.AppTextSize
 import com.quranwords.ui.theme.ShapeExtraSmall
 @Composable
 fun AyahSurahFilterBar(
-    selectedSurahId: Int?,
-    onSelect: (Int?) -> Unit,
+    selectedSurahIds: Set<Int>,
+    onFilterChange: (Set<Int>) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showMenu by remember { mutableStateOf(false) }
     val isArabic = (LocalConfiguration.current.locales.get(0)?.language ?: "ar").startsWith("ar")
-    val surahName = selectedSurahId?.let { id ->
-        SurahMetadata.SURAHS.getOrNull(id - 1)?.let { if (isArabic) it.nameAr else it.nameEn }
+    fun surahName(id: Int): String =
+        SurahMetadata.SURAHS.getOrNull(id - 1)?.let { if (isArabic) it.nameAr else it.nameEn }.orEmpty()
+    val chipLabel = when {
+        selectedSurahIds.isEmpty() -> stringResource(R.string.search_filter_surah)
+        selectedSurahIds.size == 1 ->
+            stringResource(R.string.search_surah_filter_selected, surahName(selectedSurahIds.first()))
+        else -> stringResource(R.string.search_surah_filter_count, selectedSurahIds.size)
     }
     Row(
         modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -56,21 +62,20 @@ fun AyahSurahFilterBar(
     ) {
         FilterChipLike(
             label = stringResource(R.string.search_filter_all_quran),
-            selected = selectedSurahId == null,
-            onClick = { onSelect(null) },
+            selected = selectedSurahIds.isEmpty(),
+            onClick = { onFilterChange(emptySet()) },
             tag = "ayah_filter_all"
         )
         Box {
             FilterChipLike(
-                label = if (selectedSurahId != null) {
-                    stringResource(R.string.search_surah_filter_selected, surahName.orEmpty())
-                } else stringResource(R.string.search_filter_surah),
-                selected = selectedSurahId != null,
+                label = chipLabel,
+                selected = selectedSurahIds.isNotEmpty(),
                 onClick = { showMenu = true },
                 tag = "ayah_filter_surah"
             )
             DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
                 SurahMetadata.SURAHS.forEach { meta ->
+                    val selected = meta.id in selectedSurahIds
                     DropdownMenuItem(
                         text = {
                             Text(
@@ -79,10 +84,19 @@ fun AyahSurahFilterBar(
                                     meta.id.toEasternArabicDigits(),
                                     if (isArabic) meta.nameAr else meta.nameEn
                                 ),
-                                fontSize = AppTextSize.Subtitle
+                                fontSize = AppTextSize.Subtitle,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                             )
                         },
-                        onClick = { onSelect(meta.id); showMenu = false },
+                        leadingIcon = if (selected) {
+                            { Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                        } else null,
+                        // Menu stays open so several surahs can be picked in a row.
+                        onClick = {
+                            onFilterChange(
+                                if (selected) selectedSurahIds - meta.id else selectedSurahIds + meta.id
+                            )
+                        },
                         modifier = Modifier.testTag("ayah_filter_item_${meta.id}")
                     )
                 }

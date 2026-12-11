@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
  */
 @Composable
 fun SearchRoute(
+    autoFocus: Boolean = false,
     onNavigateBack: () -> Unit,
     onNavigateToRootDetail: (Int) -> Unit,
     onNavigateToSurahDetail: (Int, Int) -> Unit,
@@ -20,6 +21,7 @@ fun SearchRoute(
     SearchScreen(
         uiState = uiState,
         onEvent = viewModel::onEvent,
+        autoFocus = autoFocus,
         onNavigateBack = onNavigateBack,
         onNavigateToRootDetail = onNavigateToRootDetail,
         onNavigateToSurahDetail = onNavigateToSurahDetail,

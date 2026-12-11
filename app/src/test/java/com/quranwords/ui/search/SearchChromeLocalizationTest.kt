@@ -19,7 +19,7 @@ class SearchChromeLocalizationTest {
     fun english_locale_has_no_arabic_filter_labels() {
         compose.setContent {
             MyApplicationTheme {
-                AyahSurahFilterBar(selectedSurahId = 1, onSelect = {})
+                AyahSurahFilterBar(selectedSurahIds = setOf(1), onFilterChange = {})
             }
         }
         compose.onNodeWithText("Surah Al-Fatihah").assertExists()
