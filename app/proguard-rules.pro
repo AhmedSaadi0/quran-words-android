@@ -11,3 +11,9 @@
 -dontwarn org.openjsse.javax.net.ssl.SSLParameters
 -dontwarn org.openjsse.javax.net.ssl.SSLSocket
 -dontwarn org.openjsse.net.ssl.OpenJSSE
+
+# Play Console يفحص الـ DEX بحثًا عن استدعاء التفعيل. R8 يدمج
+# androidx.activity.EdgeToEdge.enable داخل MainActivity.onCreate ويمحو الرمز،
+# فتُعيد هذه القاعدة ظهوره للفحص الثابت. احذفها إذا لم يعد الفحص يحتاجها
+# (سجل القرارات #58).
+-keep class androidx.activity.EdgeToEdge { *; }

@@ -3,7 +3,6 @@ package com.quranwords.ui.theme
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
-import android.os.Build
 import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -22,11 +21,8 @@ fun applySystemBarAppearance(window: Window, isDark: Boolean) {
     val controller = WindowCompat.getInsetsController(window, window.decorView)
     controller.isAppearanceLightStatusBars = !isDark
     controller.isAppearanceLightNavigationBars = !isDark
-    // API 24–25 cannot render dark navigation icons; keep a dark bar behind
-    // the white ones instead of leaving them invisible on a light surface.
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-        window.navigationBarColor = 0xFF000000.toInt()
-    }
+    // API 24–25 have no dark navigation icons; enableEdgeToEdge() already puts
+    // SystemBarStyle's dark scrim behind the white ones, so no color write here.
 }
 
 /** Re-applies the appearance whenever the app theme changes. */
