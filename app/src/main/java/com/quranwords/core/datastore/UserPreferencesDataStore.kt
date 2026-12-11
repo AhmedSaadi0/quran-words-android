@@ -37,6 +37,7 @@ class UserPreferencesDataStore @Inject constructor(
         val KEY_FONT_SIZE = floatPreferencesKey("quran_font_size")
         val KEY_PILL_TRANSPARENCY = floatPreferencesKey("reading_pill_transparency")
         val KEY_READING_MODE = intPreferencesKey("reading_mode")
+        val KEY_SWAP_WORD_GESTURES = booleanPreferencesKey("swap_word_gestures")
         val KEY_DARK_MODE = intPreferencesKey("dark_mode_mode") // 0 = system, 1 = light, 2 = dark
         val KEY_DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color_enabled")
         val KEY_LAST_SURAH = intPreferencesKey("last_read_surah")
@@ -79,6 +80,10 @@ class UserPreferencesDataStore @Inject constructor(
 
     override val readingMode: Flow<Int> = context.preferencesDataStore.data.map { preferences ->
         ReadingModePreference.fromValue(preferences[KEY_READING_MODE] ?: ReadingModePreference.DEFAULT)
+    }
+
+    override val swapWordGestures: Flow<Boolean> = context.preferencesDataStore.data.map { preferences ->
+        preferences[KEY_SWAP_WORD_GESTURES] ?: false
     }
 
     override val quranFontKey: Flow<String> = context.preferencesDataStore.data.map { preferences ->
@@ -152,6 +157,10 @@ class UserPreferencesDataStore @Inject constructor(
         context.preferencesDataStore.edit { it[KEY_READING_MODE] = ReadingModePreference.fromValue(mode) }
     }
 
+    override suspend fun setSwapWordGestures(swapped: Boolean) {
+        context.preferencesDataStore.edit { it[KEY_SWAP_WORD_GESTURES] = swapped }
+    }
+
     override suspend fun setQuranFontKey(key: String) {
         val normalized = key.takeIf { it in KNOWN_QURAN_FONT_KEYS } ?: DEFAULT_QURAN_FONT_KEY
         context.preferencesDataStore.edit { it[KEY_QURAN_FONT] = normalized }
@@ -190,6 +199,14 @@ class UserPreferencesDataStore @Inject constructor(
             val current = prefs[KEY_BOOKMARKED_AYAT] ?: emptySet()
             val key = "$surahId:$ayahNum"
             prefs[KEY_BOOKMARKED_AYAT] = if (current.contains(key)) current - key else current + key
+        }
+    }
+
+    override suspend fun setAyahBookmarked(keys: Set<String>, bookmarked: Boolean) {
+        if (keys.isEmpty()) return
+        context.preferencesDataStore.edit { prefs ->
+            val current = prefs[KEY_BOOKMARKED_AYAT] ?: emptySet()
+            prefs[KEY_BOOKMARKED_AYAT] = if (bookmarked) current + keys else current - keys
         }
     }
 

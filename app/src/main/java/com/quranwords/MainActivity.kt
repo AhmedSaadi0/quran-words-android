@@ -9,13 +9,13 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import com.quranwords.ui.navigation.AppNavigation
 import com.quranwords.ui.settings.SettingsViewModel
 import com.quranwords.ui.theme.MyApplicationTheme
+import com.quranwords.ui.theme.SystemBarsAppearanceEffect
 import com.quranwords.ui.update.AppUpdateFlowLauncher
 import javax.inject.Inject
 
@@ -32,9 +32,6 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContent {
             val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
-            // Triggers recomposition on language change. The locale switch itself
-            // is applied by SettingsViewModel via LanguageManager (per-app locales
-            // recreate the activity automatically).
             val isDark = when (settings.darkModeSetting) {
                 1 -> false
                 2 -> true
@@ -42,16 +39,18 @@ class MainActivity : AppCompatActivity() {
             }
 
             MyApplicationTheme(darkTheme = isDark, useDynamicColor = settings.dynamicColorEnabled) {
+                // Icon lightness follows the app theme, not the system night mode
+                // (Decision #57). Locale changes recreate the activity, so there is
+                // no key(language) wrapper: NavController state survives restoration.
+                SystemBarsAppearanceEffect(isDark)
                 // No forced LayoutDirection here: the shell follows the app locale
                 // (RTL for Arabic, LTR for English). Arabic data blocks opt into
                 // RTL locally at their own call sites.
-                key(settings.language) {
-                    Surface(modifier = Modifier.fillMaxSize()) {
-                        AppNavigation(
-                            updateFlowStarter = updateFlowLauncher,
-                            readingMode = settings.readingMode
-                        )
-                    }
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    AppNavigation(
+                        updateFlowStarter = updateFlowLauncher,
+                        readingMode = settings.readingMode
+                    )
                 }
             }
         }

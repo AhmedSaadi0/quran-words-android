@@ -3,6 +3,7 @@ package com.quranwords
 import androidx.lifecycle.SavedStateHandle
 import com.quranwords.domain.model.Ayah
 import com.quranwords.domain.model.AyahOccurrenceModel
+import com.quranwords.domain.model.DatabaseReadiness
 import com.quranwords.domain.model.DerivativeModel
 import com.quranwords.domain.model.MasdarModel
 import com.quranwords.domain.model.RootDetail
@@ -19,6 +20,8 @@ import com.quranwords.ui.theme.QuranFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -59,22 +62,22 @@ private class FakeMeaningsRepository(
     override suspend fun getAllRootOccurrences(rootId: Int): List<AyahOccurrenceModel> = emptyList()
     override suspend fun getRootOccurrencesCount(rootId: Int): Int = 0
     override suspend fun getRootWords(rootId: Int): List<RootWordModel> = emptyList()
-    override suspend fun getWordOccurrencesPaged(rootId: Int, wordId: Int, limit: Int, offset: Int): List<AyahOccurrenceModel> = emptyList()
-    override suspend fun getAllWordOccurrences(rootId: Int, wordId: Int): List<AyahOccurrenceModel> = emptyList()
+    override suspend fun getWordOccurrencesPaged(rootId: Int, wordIds: List<Int>, limit: Int, offset: Int): List<AyahOccurrenceModel> = emptyList()
+    override suspend fun getAllWordOccurrences(rootId: Int, wordIds: List<Int>): List<AyahOccurrenceModel> = emptyList()
     override suspend fun getAllOccurrencesForWords(rootId: Int, wordIds: List<Int>): List<AyahOccurrenceModel> = emptyList()
     override suspend fun getRootByText(rootText: String): RootDetail? = null
     override suspend fun searchAll(query: String): SearchResult = SearchResult()
     override suspend fun searchRootsPaged(query: String, limit: Int, offset: Int): List<RootItem> = emptyList()
     override suspend fun searchMasadirPaged(query: String, limit: Int, offset: Int): List<MasdarModel> = emptyList()
     override suspend fun searchDerivativesPaged(query: String, limit: Int, offset: Int): List<DerivativeModel> = emptyList()
-    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Int?): List<Ayah> = emptyList()
+    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Set<Int>): List<Ayah> = emptyList()
+    override suspend fun countSearch(query: String, surahFilter: Set<Int>): com.quranwords.domain.model.SearchTotals = com.quranwords.domain.model.SearchTotals()
     override suspend fun searchWordsPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.WordToken> = emptyList()
     override suspend fun getAyahDirect(surahId: Int, ayahNum: Int): Ayah? = null
     override suspend fun getSurahForPage(pageNumber: Int): Pair<Int, Int>? = null
     override suspend fun getTopRoots(limit: Int): List<RootItem> = emptyList()
     override suspend fun getPagesForSurah(surahId: Int): List<Int> = emptyList()
-    override fun isDatabaseReady(): Boolean = true
-    override fun closeDb() = Unit
+    override val dbReadiness: StateFlow<DatabaseReadiness> = MutableStateFlow(DatabaseReadiness(true, true))
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -97,20 +100,20 @@ class RootMeaningsTest {
         val vm = RootDetailViewModel(FakeMeaningsRepository(), FakeUserPreferences(), SavedStateHandle())
         advanceUntilIdle()
 
-        assertFalse(vm.meaningSelection.value.isSelectionMode)
+        assertFalse(vm.uiState.value.meanings.isSelectionMode)
         vm.onEvent(RootDetailEvent.EnterMeaningSelection(1))
-        assertTrue(vm.meaningSelection.value.isSelectionMode)
-        assertEquals(setOf(1), vm.meaningSelection.value.selectedIds)
+        assertTrue(vm.uiState.value.meanings.isSelectionMode)
+        assertEquals(setOf(1), vm.uiState.value.meanings.selectedIds)
 
         vm.onEvent(RootDetailEvent.ToggleMeaning(2))
-        assertEquals(setOf(1, 2), vm.meaningSelection.value.selectedIds)
+        assertEquals(setOf(1, 2), vm.uiState.value.meanings.selectedIds)
 
         vm.onEvent(RootDetailEvent.ToggleMeaning(1))
-        assertEquals(setOf(2), vm.meaningSelection.value.selectedIds)
+        assertEquals(setOf(2), vm.uiState.value.meanings.selectedIds)
 
         vm.onEvent(RootDetailEvent.ClearMeaningSelection)
-        assertTrue(vm.meaningSelection.value.selectedIds.isEmpty())
-        assertFalse(vm.meaningSelection.value.isSelectionMode)
+        assertTrue(vm.uiState.value.meanings.selectedIds.isEmpty())
+        assertFalse(vm.uiState.value.meanings.isSelectionMode)
     }
 
     @Test
@@ -119,8 +122,8 @@ class RootMeaningsTest {
         vm.loadRootDetail(1)
         advanceUntilIdle()
         vm.onEvent(RootDetailEvent.SelectAllMeanings)
-        assertEquals(setOf(1, 2, 3), vm.meaningSelection.value.selectedIds)
-        assertTrue(vm.meaningSelection.value.isSelectionMode)
+        assertEquals(setOf(1, 2, 3), vm.uiState.value.meanings.selectedIds)
+        assertTrue(vm.uiState.value.meanings.isSelectionMode)
     }
 
     @Test
@@ -128,7 +131,7 @@ class RootMeaningsTest {
         val vm = RootDetailViewModel(FakeMeaningsRepository(), FakeUserPreferences(), SavedStateHandle())
         vm.loadRootDetail(1)
         advanceUntilIdle()
-        val formatted = vm.getAllMeaningsFormatted()
+        val formatted = (vm.getAllMeaningsFormatted() as com.quranwords.core.util.Result.Success).data
         assertTrue(formatted.contains("[معاني الجذر: كتب]"))
         assertTrue(formatted.contains("▪ لسان العرب"))
         assertTrue(formatted.contains("▪ الصحاح"))
@@ -141,7 +144,7 @@ class RootMeaningsTest {
         vm.loadRootDetail(1)
         advanceUntilIdle()
         vm.onEvent(RootDetailEvent.EnterMeaningSelection(2))
-        val formatted = vm.getSelectedMeaningsFormatted()
+        val formatted = (vm.getSelectedMeaningsFormatted() as com.quranwords.core.util.Result.Success).data
         assertTrue(formatted.contains("▪ الصحاح"))
         assertFalse(formatted.contains("▪ لسان العرب"))
         assertFalse(formatted.contains("▪ المقاييس"))
@@ -152,7 +155,7 @@ class RootMeaningsTest {
         val vm = RootDetailViewModel(FakeMeaningsRepository(), FakeUserPreferences(), SavedStateHandle())
         vm.loadRootDetail(1)
         advanceUntilIdle()
-        assertEquals("", vm.getSelectedMeaningsFormatted())
+        assertEquals("", (vm.getSelectedMeaningsFormatted() as com.quranwords.core.util.Result.Success).data)
     }
 
     @Test

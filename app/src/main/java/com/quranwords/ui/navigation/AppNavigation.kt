@@ -31,9 +31,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -42,19 +42,20 @@ import androidx.navigation.toRoute
 import com.quranwords.R
 import com.quranwords.core.util.ReadingModePreference
 import com.quranwords.ui.bookmarks.BookmarksRoute
+import com.quranwords.ui.guide.MorphologyGuideScreen
+import com.quranwords.ui.home.HomeRoute
 import com.quranwords.ui.roots.RootsListRoute
 import com.quranwords.ui.roots.detail.RootDetailRoute
 import com.quranwords.ui.roots.word.WordAyatRoute
-import com.quranwords.ui.setup.DatabaseSetupRoute
-import com.quranwords.ui.guide.MorphologyGuideScreen
-import com.quranwords.ui.home.HomeRoute
-import com.quranwords.ui.surah.detail.SurahDetailRoute
 import com.quranwords.ui.search.SearchRoute
+import com.quranwords.ui.setup.DatabaseSetupRoute
+import com.quranwords.ui.settings.SettingsRoute
 import com.quranwords.ui.surah.SurahIndexRoute
+import com.quranwords.ui.surah.detail.SurahDetailRoute
 import com.quranwords.ui.theme.AppMotion
+import com.quranwords.ui.theme.AppTextSize
 import com.quranwords.ui.update.AppUpdateFlowLauncher
 import com.quranwords.ui.update.InAppUpdateHandler
-
 data class BottomNavItem(
     val route: Any,
     val labelRes: Int,
@@ -66,7 +67,7 @@ private val bottomNavItems = listOf(
     BottomNavItem(Home, R.string.nav_home, Icons.Filled.Home, "nav_home"),
     BottomNavItem(SurahIndex, R.string.nav_surahs, Icons.AutoMirrored.Filled.MenuBook, "nav_surahs"),
     BottomNavItem(Roots, R.string.nav_roots, Icons.Filled.Eco, "nav_roots"),
-    BottomNavItem(Search, R.string.nav_search, Icons.Filled.Search, "nav_search"),
+    BottomNavItem(Search(), R.string.nav_search, Icons.Filled.Search, "nav_search"),
     BottomNavItem(Guide, R.string.nav_guide, Icons.Filled.Architecture, "nav_guide")
 )
 
@@ -76,9 +77,9 @@ private fun NavDestination?.isTopLevelDestination(item: BottomNavItem): Boolean 
 @Composable
 fun AppNavigation(
     updateFlowStarter: AppUpdateFlowLauncher,
-    readingMode: Int = ReadingModePreference.DEFAULT
+    readingMode: Int = ReadingModePreference.DEFAULT,
+    navController: NavHostController = rememberNavController()
 ) {
-    val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
     // Read once in composition and passed explicitly to the transition rules —
@@ -125,7 +126,7 @@ fun AppNavigation(
                                 Text(
                                     text = stringResource(item.labelRes),
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    fontSize = 12.sp
+                                    fontSize = AppTextSize.Small
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(
@@ -167,10 +168,11 @@ fun AppNavigation(
                         onNavigateToRootDetail = { rootId ->
                             navController.navigate(RootDetail(rootId))
                         },
-                        onNavigateToSearch = { navController.navigate(Search) },
+                        onNavigateToSearch = { navController.navigate(Search(autoFocus = true)) },
                         onNavigateToGuide = { navController.navigate(Guide) },
                         onNavigateToSetup = { navController.navigate(Setup) },
-                        onNavigateToBookmarks = { navController.navigate(Bookmarks) }
+                        onNavigateToBookmarks = { navController.navigate(Bookmarks) },
+                        onOpenSettings = { navController.navigate(Settings) }
                     )
                 }
 
@@ -250,8 +252,10 @@ fun AppNavigation(
                     )
                 }
 
-                composable<Search> {
+                composable<Search> { backStackEntry ->
+                    val route: Search = backStackEntry.toRoute()
                     SearchRoute(
+                        autoFocus = route.autoFocus,
                         onNavigateBack = { navController.popBackStack() },
                         onNavigateToRootDetail = { rootId ->
                             navController.navigate(RootDetail(rootId))
@@ -270,6 +274,12 @@ fun AppNavigation(
 
                 composable<Setup> {
                     DatabaseSetupRoute(
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable<Settings> {
+                    SettingsRoute(
                         onNavigateBack = { navController.popBackStack() }
                     )
                 }

@@ -2,6 +2,7 @@ package com.quranwords.ui.search
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,11 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,30 +31,49 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quranwords.R
 import com.quranwords.domain.model.WordToken
-import com.quranwords.ui.search.components.AyahSurahFilterBar
 import com.quranwords.ui.search.components.AyahSearchCard
+import com.quranwords.ui.search.components.AyahSurahFilterBar
 import com.quranwords.ui.search.components.EmptySearchNotice
 import com.quranwords.ui.search.components.SearchAllSectionsView
 import com.quranwords.ui.search.components.SearchErrorView
 import com.quranwords.ui.search.components.SearchExplorerEmptyView
-import com.quranwords.ui.search.components.SearchScopeChips
 import com.quranwords.ui.search.components.SearchLexiconBody
 import com.quranwords.ui.search.components.SearchLoadingView
+import com.quranwords.ui.search.components.SearchScopeChips
 import com.quranwords.ui.search.components.SearchWordsBody
 import com.quranwords.ui.search.components.SectionHeader
 import com.quranwords.ui.search.components.SurahSearchCard
+import com.quranwords.ui.theme.ShapeSmall
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+private fun activeSearchTab(scope: SearchScope, subScope: LexiconSubScope): SearchTab =
+    when (scope) {
+        SearchScope.AYAHS -> SearchTab.AYAT
+        SearchScope.WORDS -> SearchTab.WORDS
+        SearchScope.LEXICON -> when (subScope) {
+            LexiconSubScope.ROOTS -> SearchTab.ROOTS
+            LexiconSubScope.MASADIR -> SearchTab.MASADIR
+            LexiconSubScope.DERIVATIVES -> SearchTab.DERIVATIVES
+        }
+        else -> SearchTab.ROOTS
+    }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
@@ -63,12 +83,24 @@ fun SearchScreen(
     onNavigateBack: () -> Unit,
     onNavigateToRootDetail: (Int) -> Unit,
     onNavigateToSurahDetail: (Int, Int) -> Unit,
+    autoFocus: Boolean = false,
     onRecordRecent: (String) -> Unit = {},
-    bookmarkedAyat: Set<String> = emptySet(),
     onToggleAyahBookmark: (Int, Int) -> Unit = { _, _ -> }
 ) {
     val listState = rememberLazyListState()
     val searchError = uiState.error
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    // Home's search bar lands here with autoFocus; the bottom-nav tab does not.
+    // Saveable + one-shot so a restored (saved-state) entry does not refocus.
+    var pendingAutoFocus by rememberSaveable { mutableStateOf(autoFocus) }
+    LaunchedEffect(pendingAutoFocus) {
+        if (pendingAutoFocus) {
+            pendingAutoFocus = false
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
     // Every result opens something: surahs/ayat → the ayah, roots/masadir/
     // derivatives/words → the root detail. Items with no root recorded still
     // get an explicit response (never a silent no-op click).
@@ -92,17 +124,9 @@ fun SearchScreen(
             .distinctUntilChanged()
             .collect { lastIdx ->
                 if (lastIdx == -1) return@collect
-                val tab = when (uiState.scope) {
-                    SearchScope.AYAHS -> SearchTab.AYAT
-                    SearchScope.WORDS -> SearchTab.WORDS
-                    SearchScope.LEXICON -> when (uiState.lexiconSubScope) {
-                        LexiconSubScope.ROOTS -> SearchTab.ROOTS
-                        LexiconSubScope.MASADIR -> SearchTab.MASADIR
-                        LexiconSubScope.DERIVATIVES -> SearchTab.DERIVATIVES
-                    }
-                    else -> SearchTab.ROOTS
-                }
-                onEvent(SearchEvent.NearingEnd(tab, lastIdx))
+                onEvent(SearchEvent.NearingEnd(
+                    activeSearchTab(uiState.scope, uiState.lexiconSubScope), lastIdx
+                ))
             }
     }
     LaunchedEffect(uiState.scope, uiState.query) { listState.scrollToItem(0) }
@@ -137,15 +161,39 @@ fun SearchScreen(
                     }
                 },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp).testTag("unified_search_input")
+                shape = ShapeSmall,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+                    .focusRequester(focusRequester).testTag("unified_search_input")
             )
+            if (uiState.pagingError != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = uiState.pagingError.orEmpty(),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        onClick = {
+                            onEvent(SearchEvent.LoadMore(
+                                activeSearchTab(uiState.scope, uiState.lexiconSubScope)
+                            ))
+                        },
+                        modifier = Modifier.testTag("search_paging_retry")
+                    ) { Text(stringResource(R.string.common_retry)) }
+                }
+            }
             SearchScopeChips(
                 scope = uiState.scope,
-                ayahCount = uiState.results.ayat.size,
-                wordCount = uiState.results.words.size,
+                ayahCount = uiState.results.totals.ayat,
+                wordCount = uiState.results.totals.words,
+                // Surahs are matched in memory (all 114), so the list size is the true count.
                 surahCount = uiState.results.surahs.size,
-                rootCount = uiState.results.roots.size,
+                rootCount = uiState.results.totals.roots,
                 onScopeChanged = { onEvent(SearchEvent.ScopeChanged(it)) },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
             )
@@ -163,7 +211,6 @@ fun SearchScreen(
                 else -> SearchBody(
                     uiState = uiState,
                     listState = listState,
-                    bookmarkedAyat = bookmarkedAyat,
                     onEvent = onEvent,
                     onNavigateToRootDetail = onNavigateToRootDetail,
                     onNavigateToSurahDetail = onNavigateToSurahDetail,
@@ -181,7 +228,6 @@ fun SearchScreen(
 private fun SearchBody(
     uiState: SearchUiState,
     listState: androidx.compose.foundation.lazy.LazyListState,
-    bookmarkedAyat: Set<String>,
     onEvent: (SearchEvent) -> Unit,
     onNavigateToRootDetail: (Int) -> Unit,
     onNavigateToSurahDetail: (Int, Int) -> Unit,
@@ -195,7 +241,7 @@ private fun SearchBody(
             query = uiState.query,
             results = uiState.results,
             listState = listState,
-            bookmarkedAyat = bookmarkedAyat,
+            bookmarkedAyat = uiState.bookmarkedAyat,
             onSelectSurah = { id -> onRecordRecent(uiState.query); onNavigateToSurahDetail(id, 1) },
             onSelectAyah = { s, a -> onRecordRecent(uiState.query); onNavigateToSurahDetail(s, a) },
             onToggleAyahBookmark = onToggleAyahBookmark,
@@ -206,20 +252,23 @@ private fun SearchBody(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp).testTag("search_results_list")
         )
         SearchScope.AYAHS -> Column(modifier = Modifier.fillMaxSize()) {
-            AyahSurahFilterBar(selectedSurahId = uiState.surahFilter, onSelect = { onEvent(SearchEvent.SurahFilterChanged(it)) })
+            AyahSurahFilterBar(
+                selectedSurahIds = uiState.surahFilter,
+                onFilterChange = { onEvent(SearchEvent.SurahFilterChanged(it)) }
+            )
             if (uiState.results.ayat.isEmpty()) {
                 EmptySearchNotice(text = stringResource(R.string.search_no_ayat))
             } else {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                     item(key = "count") {
-                        SectionHeader(title = stringResource(R.string.search_section_ayat, uiState.results.ayat.size))
+                        SectionHeader(title = stringResource(R.string.search_section_ayat, uiState.results.totals.ayat))
                     }
                     items(uiState.results.ayat, key = { "${it.surah}_${it.ayah}_${it.textUthmani}" }) { ayah ->
                         val key = "${ayah.surah}:${ayah.ayah}"
                         AyahSearchCard(
                             ayah = ayah,
                             query = uiState.query,
-                            isBookmarked = bookmarkedAyat.contains(key),
+                            isBookmarked = uiState.bookmarkedAyat.contains(key),
                             onToggleBookmark = { onToggleAyahBookmark(ayah.surah, ayah.ayah) },
                             onClick = { onRecordRecent(uiState.query); onNavigateToSurahDetail(ayah.surah, ayah.ayah) }
                         )

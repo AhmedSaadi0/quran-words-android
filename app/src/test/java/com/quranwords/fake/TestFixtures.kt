@@ -2,6 +2,7 @@ package com.quranwords.fake
 
 import com.quranwords.domain.model.Ayah
 import com.quranwords.domain.model.AyahOccurrenceModel
+import com.quranwords.domain.model.DatabaseReadiness
 import com.quranwords.domain.model.DerivativeModel
 import com.quranwords.domain.model.MasdarModel
 import com.quranwords.domain.model.RootDetail
@@ -15,7 +16,13 @@ import com.quranwords.core.util.Result
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
+
+/** Ready-by-default DB flow for fakes that do not exercise install state. */
+internal fun readyReadiness(): StateFlow<DatabaseReadiness> = MutableStateFlow(
+    DatabaseReadiness(isReady = true, initialized = true)
+)
 
 /** StateFlow-backed fake of the preferences contract for VM tests. */
 class FakeUserPreferences(
@@ -32,16 +39,20 @@ class FakeUserPreferences(
     val fontSizeState = MutableStateFlow(24f)
     val pillTransparencyState = MutableStateFlow(0.4f)
     val readingModeState = MutableStateFlow(0)
+    val swapWordGesturesState = MutableStateFlow(false)
     val quranFontKeyState = MutableStateFlow("kfgqpc_hafs_1441")
     val darkModeState = MutableStateFlow(0)
     val dynamicColorState = MutableStateFlow(false)
     val languageState = MutableStateFlow("system")
     val recentSearchesState = MutableStateFlow<List<String>>(emptyList())
+    var lastAyahBookmarkWrite: Pair<Set<String>, Boolean>? = null
+        private set
 
     override val language: Flow<String> = languageState
     override val fontSize: Flow<Float> = fontSizeState
     override val pillTransparency: Flow<Float> = pillTransparencyState
     override val readingMode: Flow<Int> = readingModeState
+    override val swapWordGestures: Flow<Boolean> = swapWordGesturesState
     override val quranFontKey: Flow<String> = quranFontKeyState
     override val darkModeSetting: Flow<Int> = darkModeState
     override val dynamicColorEnabled: Flow<Boolean> = dynamicColorState
@@ -68,6 +79,10 @@ class FakeUserPreferences(
 
     override suspend fun setReadingMode(mode: Int) {
         readingModeState.value = mode
+    }
+
+    override suspend fun setSwapWordGestures(swapped: Boolean) {
+        swapWordGesturesState.value = swapped
     }
 
     override suspend fun setQuranFontKey(key: String) {
@@ -103,6 +118,11 @@ class FakeUserPreferences(
         ayahBookmarkState.value =
             if (key in ayahBookmarkState.value) ayahBookmarkState.value - key
             else ayahBookmarkState.value + key
+    }
+
+    override suspend fun setAyahBookmarked(keys: Set<String>, bookmarked: Boolean) {
+        lastAyahBookmarkWrite = keys to bookmarked
+        ayahBookmarkState.value = if (bookmarked) ayahBookmarkState.value + keys else ayahBookmarkState.value - keys
     }
 
     override suspend fun addRecentSearch(query: String) {
@@ -200,10 +220,21 @@ class FakeQuranRepository(
         return searchResult.derivatives.drop(offset).take(limit)
     }
 
-    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Int?): List<Ayah> {
+    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Set<Int>): List<Ayah> {
         if (failSearch) throw IllegalStateException("search failed")
-        val filtered = searchResult.ayat.filter { surahFilter == null || it.surah == surahFilter }
+        val filtered = searchResult.ayat.filter { surahFilter.isEmpty() || it.surah in surahFilter }
         return filtered.drop(offset).take(limit)
+    }
+
+    override suspend fun countSearch(query: String, surahFilter: Set<Int>): com.quranwords.domain.model.SearchTotals {
+        if (failSearch) throw IllegalStateException("search failed")
+        return com.quranwords.domain.model.SearchTotals(
+            roots = searchResult.roots.size,
+            masadir = searchResult.masadir.size,
+            derivatives = searchResult.derivatives.size,
+            ayat = searchResult.ayat.count { surahFilter.isEmpty() || it.surah in surahFilter },
+            words = searchResult.words.size
+        )
     }
 
     override suspend fun searchWordsPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.WordToken> {
@@ -222,6 +253,5 @@ class FakeQuranRepository(
         (topRoots.ifEmpty { roots }).take(limit)
 
     override suspend fun getPagesForSurah(surahId: Int): List<Int> = emptyList()
-    override fun isDatabaseReady(): Boolean = true
-    override fun closeDb() = Unit
+    override val dbReadiness: StateFlow<DatabaseReadiness> = readyReadiness()
 }

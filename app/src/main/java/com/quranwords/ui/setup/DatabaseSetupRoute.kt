@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.quranwords.ui.components.database.rememberDownloadStarter
 
 /**
  * Stateful entry point: the ONLY layer aware of the ViewModel and the
@@ -27,13 +28,19 @@ fun DatabaseSetupRoute(
         }
     }
 
+    val startDownload = rememberDownloadStarter {
+        viewModel.onEvent(SetupEvent.StartDownload)
+    }
+
     LaunchedEffect(Unit) {
         viewModel.onEvent(SetupEvent.CheckForUpdate)
     }
 
     DatabaseSetupScreen(
         uiState = uiState,
-        onEvent = viewModel::onEvent,
+        onEvent = { event ->
+            if (event == SetupEvent.StartDownload) startDownload() else viewModel.onEvent(event)
+        },
         onPickImportFile = { importPicker.launch(arrayOf("*/*")) },
         onNavigateBack = onNavigateBack
     )

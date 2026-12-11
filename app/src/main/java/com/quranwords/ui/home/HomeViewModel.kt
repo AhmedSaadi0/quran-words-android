@@ -12,7 +12,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -24,26 +23,30 @@ class HomeViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val _featuredRoots = MutableStateFlow<List<RootItem>>(emptyList())
-    val featuredRoots: StateFlow<List<RootItem>> = _featuredRoots.asStateFlow()
-
-    private val _isDbReady = MutableStateFlow(repository.isDatabaseReady())
-    val isDbReady: StateFlow<Boolean> = _isDbReady.asStateFlow()
+    private val _isDbReady = MutableStateFlow(false)
+    private val _isDbStateKnown = MutableStateFlow(false)
 
     private val _bookmarkedSurahs = MutableStateFlow<Set<String>>(emptySet())
     private val _bookmarkedAyat = MutableStateFlow<Set<String>>(emptySet())
 
     init {
-        loadData()
+        viewModelScope.launch {
+            var lastGeneration: Int? = null
+            repository.dbReadiness.collect { readiness ->
+                val generationChanged = lastGeneration != null && lastGeneration != readiness.generation
+                lastGeneration = readiness.generation
+                val wasReady = _isDbReady.value
+                _isDbReady.value = readiness.isReady
+                _isDbStateKnown.value = readiness.initialized
+                if (readiness.isReady && (!wasReady || generationChanged)) loadData()
+            }
+        }
         viewModelScope.launch {
             preferences.bookmarkedSurahs.collect { _bookmarkedSurahs.value = it }
         }
         viewModelScope.launch {
             preferences.bookmarkedAyat.collect { _bookmarkedAyat.value = it }
         }
-    }
-
-    fun refreshDbStatus() {
-        _isDbReady.value = repository.isDatabaseReady()
     }
 
     fun loadData() {
@@ -60,22 +63,31 @@ class HomeViewModel @Inject constructor(
      * (Decision 14). Last-read is combined reactively from DataStore so
      * returning to Home after reading updates the Continue card immediately.
      */
+    private data class HomeFlowsA(
+        val featuredRoots: List<RootItem>,
+        val isDbReady: Boolean,
+        val isDbStateKnown: Boolean,
+        val lastSurah: Int,
+        val lastAyah: Int
+    )
+
+    /** Typed state assembly (P2-1/P2-2). */
     val uiState: StateFlow<HomeUiState> = combine(
-        _featuredRoots,
-        _isDbReady,
-        preferences.lastReadSurah,
-        preferences.lastReadAyah,
-        _bookmarkedSurahs,
-        _bookmarkedAyat
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
+        _featuredRoots, _isDbReady, _isDbStateKnown,
+        preferences.lastReadSurah, preferences.lastReadAyah
+    ) { roots, ready, known, lastSurah, lastAyah ->
+        HomeFlowsA(roots, ready, known, lastSurah, lastAyah)
+    }.combine(_bookmarkedSurahs) { core, bookmarkedSurahs ->
+        core to bookmarkedSurahs
+    }.combine(_bookmarkedAyat) { (core, bookmarkedSurahs), bookmarkedAyat ->
         HomeUiState(
-            featuredRoots = values[0] as List<RootItem>,
-            isDbReady = values[1] as Boolean,
-            lastReadSurah = values[2] as Int,
-            lastReadAyah = values[3] as Int,
-            bookmarkedSurahs = values[4] as Set<String>,
-            bookmarkedAyat = values[5] as Set<String>
+            featuredRoots = core.featuredRoots,
+            isDbReady = core.isDbReady,
+            isDbStateKnown = core.isDbStateKnown,
+            lastReadSurah = core.lastSurah,
+            lastReadAyah = core.lastAyah,
+            bookmarkedSurahs = bookmarkedSurahs,
+            bookmarkedAyat = bookmarkedAyat
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HomeUiState())
 }

@@ -30,7 +30,7 @@ enum class QuranFont(
     KFGQPC_HAFS_1441(
         key = "kfgqpc_hafs_1441",
         arabicName = "خط مصحف المدينة ١٤٤١",
-        lineHeightMultiplier = 2.2f,
+        lineHeightMultiplier = 1.9f,
         fontFamily = UthmanicHafs1441
     ),
     AMIRI_QURAN(

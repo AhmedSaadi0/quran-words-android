@@ -26,11 +26,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.quranwords.core.util.AyahRef
+import com.quranwords.core.util.BISMILLAH
 import com.quranwords.domain.model.Ayah
 import com.quranwords.ui.components.PageSeparator
 import com.quranwords.ui.theme.AppMotion
 import com.quranwords.ui.theme.QuranFont
-
 @Composable
 fun SurahAyatList(
     ayat: List<Ayah>,
@@ -41,6 +41,7 @@ fun SurahAyatList(
     selectedAyahs: Set<AyahRef>,
     listState: LazyListState,
     wordInteraction: WordInteractionCallbacks,
+    swapWordGestures: Boolean,
     onToggleSelection: (AyahRef) -> Unit,
     onEnterSelection: (AyahRef) -> Unit,
     modifier: Modifier = Modifier,
@@ -53,7 +54,6 @@ fun SurahAyatList(
     bookmarkedAyahs: Set<AyahRef> = emptySet(),
     pulseAyah: AyahRef? = null,
     onPulseDone: () -> Unit = {},
-    activeWordAction: WordActionTarget? = null,
     surah: com.quranwords.domain.model.Surah? = null
 ) {
     val groups = remember(ayat) { groupAyatByPage(ayat) }
@@ -73,7 +73,7 @@ fun SurahAyatList(
         } else if (hasBasmalah) {
             item(key = "basmalah") {
                 Text(
-                    text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ",
+                    text = BISMILLAH,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 16.dp),
@@ -118,7 +118,7 @@ fun SurahAyatList(
                         pulseAyah = pulseAyah,
                         onPulseDone = onPulseDone,
                         wordInteraction = wordInteraction,
-                        activeWordAction = activeWordAction,
+                        swapWordGestures = swapWordGestures,
                         onToggleSelection = onToggleSelection,
                         onEnterSelection = onEnterSelection
                     )
@@ -172,12 +172,14 @@ fun MushafPageContent(
     ) {
         // 0. Page header (Full Plan v2): surah name | juz (+ hizb start) | page.
         if (chrome.showHeader) {
-            PageHeaderRow(
-                surahIds = listOf(first.surah),
-                juz = first.juz,
-                hizb = if (chrome.isHizbStart) first.hizb else null,
-                pageNumber = first.pageNumber!!
-            )
+            first.pageNumber?.let { pageNumber ->
+                PageHeaderRow(
+                    surahIds = listOf(first.surah),
+                    juz = first.juz,
+                    hizb = if (chrome.isHizbStart) first.hizb else null,
+                    pageNumber = pageNumber
+                )
+            }
         }
 
         // 1. كتلة آيات الصفحة
@@ -207,12 +209,14 @@ fun MushafPageContent(
 
         // 2. رقم الصفحة أسفل كتلة الآيات مباشرة
         if (chrome.showPageNumber) {
-            PageSeparator(
-                pageNumber = first.pageNumber!!,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 6.dp)
-            )
+            first.pageNumber?.let { pageNumber ->
+                PageSeparator(
+                    pageNumber = pageNumber,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp, vertical = 6.dp)
+                )
+            }
         }
     }
 }

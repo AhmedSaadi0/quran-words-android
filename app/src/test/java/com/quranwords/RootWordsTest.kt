@@ -3,6 +3,7 @@ package com.quranwords
 import androidx.lifecycle.SavedStateHandle
 import com.quranwords.domain.model.Ayah
 import com.quranwords.domain.model.AyahOccurrenceModel
+import com.quranwords.domain.model.DatabaseReadiness
 import com.quranwords.domain.model.RootDetail
 import com.quranwords.domain.model.RootItem
 import com.quranwords.domain.model.RootWordModel
@@ -17,6 +18,8 @@ import com.quranwords.ui.roots.word.WordAyatViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -71,14 +74,14 @@ private class FakeQuranRepository(
     override suspend fun searchRootsPaged(query: String, limit: Int, offset: Int): List<RootItem> = emptyList()
     override suspend fun searchMasadirPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.MasdarModel> = emptyList()
     override suspend fun searchDerivativesPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.DerivativeModel> = emptyList()
-    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Int?): List<Ayah> = emptyList()
+    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Set<Int>): List<Ayah> = emptyList()
+    override suspend fun countSearch(query: String, surahFilter: Set<Int>): com.quranwords.domain.model.SearchTotals = com.quranwords.domain.model.SearchTotals()
     override suspend fun searchWordsPaged(query: String, limit: Int, offset: Int): List<com.quranwords.domain.model.WordToken> = emptyList()
     override suspend fun getAyahDirect(surahId: Int, ayahNum: Int): Ayah? = null
     override suspend fun getSurahForPage(pageNumber: Int): Pair<Int, Int>? = null
     override suspend fun getTopRoots(limit: Int): List<RootItem> = emptyList()
     override suspend fun getPagesForSurah(surahId: Int): List<Int> = emptyList()
-    override fun isDatabaseReady(): Boolean = true
-    override fun closeDb() = Unit
+    override val dbReadiness: StateFlow<DatabaseReadiness> = MutableStateFlow(DatabaseReadiness(true, true))
 
     override suspend fun getRootWords(rootId: Int): List<RootWordModel> = words
 
@@ -157,20 +160,20 @@ class RootWordsTest {
         val vm = RootDetailViewModel(FakeQuranRepository(), FakeUserPreferences(), SavedStateHandle())
         advanceUntilIdle()
 
-        assertFalse(vm.wordSelection.value.isSelectionMode)
+        assertFalse(vm.uiState.value.words.isSelectionMode)
         vm.onEvent(RootDetailEvent.WordLongPressed(10))
-        assertTrue(vm.wordSelection.value.isSelectionMode)
-        assertEquals(setOf(10), vm.wordSelection.value.selectedIds)
+        assertTrue(vm.uiState.value.words.isSelectionMode)
+        assertEquals(setOf(10), vm.uiState.value.words.selectedIds)
 
         vm.onEvent(RootDetailEvent.WordClicked(rootId = 1, wordId = 11))
-        assertEquals(setOf(10, 11), vm.wordSelection.value.selectedIds)
+        assertEquals(setOf(10, 11), vm.uiState.value.words.selectedIds)
 
         vm.onEvent(RootDetailEvent.WordClicked(rootId = 1, wordId = 10))
-        assertEquals(setOf(11), vm.wordSelection.value.selectedIds)
+        assertEquals(setOf(11), vm.uiState.value.words.selectedIds)
 
         vm.clearWordSelection()
-        assertTrue(vm.wordSelection.value.selectedIds.isEmpty())
-        assertFalse(vm.wordSelection.value.isSelectionMode)
+        assertTrue(vm.uiState.value.words.selectedIds.isEmpty())
+        assertFalse(vm.uiState.value.words.isSelectionMode)
     }
 
     @Test
@@ -179,8 +182,8 @@ class RootWordsTest {
         vm.loadRootDetail(1)
         advanceUntilIdle()
         vm.onEvent(RootDetailEvent.SelectAllWords)
-        assertEquals(setOf(10, 11, 12), vm.wordSelection.value.selectedIds)
-        assertTrue(vm.wordSelection.value.isSelectionMode)
+        assertEquals(setOf(10, 11, 12), vm.uiState.value.words.selectedIds)
+        assertTrue(vm.uiState.value.words.isSelectionMode)
     }
 
     @Test
@@ -197,10 +200,10 @@ class RootWordsTest {
         val vm = WordAyatViewModel(FakeQuranRepository())
         vm.loadWord(1, 10)
         advanceUntilIdle()
-        assertEquals("كَتَبَ", vm.wordText.value)
-        assertEquals(3, vm.occurrences.value.size)
-        assertFalse(vm.hasMore.value)
-        val formatted = vm.getAllFormatted()
+        assertEquals("كَتَبَ", vm.uiState.value.wordText)
+        assertEquals(3, vm.uiState.value.ayat.occurrences.size)
+        assertFalse(vm.uiState.value.hasMore)
+        val formatted = (vm.getAllFormatted() as com.quranwords.core.util.Result.Success).data
         assertTrue(formatted.contains("[سورة البقرة: 183]"))
         assertTrue(formatted.contains("[سورة البقرة: 282]"))
         assertTrue(formatted.contains("[سورة النساء: 103]"))
@@ -234,8 +237,8 @@ class RootWordsTest {
         vm.loadWord(1, 10)
         advanceUntilIdle()
         // Clean group title, shared ayah counted once across variants
-        assertEquals("كتب", vm.wordText.value)
-        assertEquals(3, vm.occurrences.value.size)
-        assertEquals(3, vm.totalCount.value)
+        assertEquals("كتب", vm.uiState.value.wordText)
+        assertEquals(3, vm.uiState.value.ayat.occurrences.size)
+        assertEquals(3, vm.uiState.value.totalCount)
     }
 }

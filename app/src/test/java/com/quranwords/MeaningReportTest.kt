@@ -196,12 +196,13 @@ class MeaningReportTest {
         val content = vm.buildContent(
             rootText = "كتب",
             rootId = 42,
-            aiSummary = "ملخص تجريبي للذكاء الاصطناعي",
+            targetSource = "المعنى الأصلي",
+            targetQuote = "نص محرَّر تجريبي",
             samples = listOf(ReportAyahSample("البقرة", 282, "نص"))
         )
         assertEquals(MeaningReportType.TYPO, content.reportType)
-        assertEquals("الملخص الذكي", content.targetSource)
-        assertEquals("ملخص تجريبي للذكاء الاصطناعي", content.targetQuote)
+        assertEquals("المعنى الأصلي", content.targetSource)
+        assertEquals("نص محرَّر تجريبي", content.targetQuote)
         assertEquals("v2", content.dbVersionName)
         assertEquals(2, content.dbVersionCode)
         assertEquals(1, content.samples.size)

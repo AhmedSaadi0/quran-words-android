@@ -12,14 +12,10 @@ import com.quranwords.domain.model.WordToken
  * it to the ayah's final word. Pressing the marker resolves to an ayah hit;
  * taps on the gluing NBSP fall back to nearest-word resolution.
  */
-internal const val FLOW_MARKER_TAG = "ayah_marker"
-
 /**
- * Winner of a word hit test: the resolved pair the morphology action needs,
- * plus its drawn bounds (in the Text's own coordinates) used to anchor the
- * long-press toolbar and to highlight the pressed word.
+ * Winner of a word hit test: the resolved pair the root card needs.
  */
-internal data class WordHit(val word: WordToken, val ayah: Ayah, val visualRect: Rect)
+internal data class WordHit(val word: WordToken, val ayah: Ayah)
 
 /** Long-press target: either a word or an ayah-end marker (﴿n﴾). True
  * whitespace/margins resolve to null and stay a safe no-op. */
@@ -218,7 +214,7 @@ internal fun TextLayoutResult.mushafHitAtPoint(
             val word = ayah.words.find { it.wordAyahId == wordId }
                 ?: ayah.words.find { it.wordId == wordId }
                 ?: return null
-            MushafHit.Word(WordHit(word, ayah, rects[kind.index]))
+            MushafHit.Word(WordHit(word, ayah))
         }
         MushafHitKind.Miss -> null
     }

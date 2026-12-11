@@ -1,11 +1,11 @@
 package com.quranwords.data.repository
 
-import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import com.quranwords.data.local.QuranDbConnection
 import com.quranwords.data.local.db.RootProjection
+import com.quranwords.data.local.search.BuiltQuery
 import com.quranwords.data.local.search.SearchQueryBuilder
-import com.quranwords.data.remote.DatabaseDownloadManager
 import com.quranwords.core.util.ArabicNormalizer
 import com.quranwords.core.util.Result
 import com.quranwords.core.util.runCatchingResult
@@ -14,6 +14,7 @@ import com.quranwords.core.util.AiRefsParser
 import com.quranwords.core.util.MorphologyMaps
 import com.quranwords.domain.model.AiExtendedSection
 import com.quranwords.domain.model.AiExtendedSummary
+import com.quranwords.domain.model.DatabaseReadiness
 import com.quranwords.core.util.SurahMetadata
 import com.quranwords.core.di.IoDispatcher
 import com.quranwords.domain.model.Ayah
@@ -25,84 +26,27 @@ import com.quranwords.domain.model.RootItem
 import com.quranwords.domain.model.RootMeaningModel
 import com.quranwords.domain.model.RootWordModel
 import com.quranwords.domain.model.SearchResult
+import com.quranwords.domain.model.SearchTotals
 import com.quranwords.domain.model.Surah
 import com.quranwords.domain.model.WordToken
 import com.quranwords.domain.repository.QuranRepository
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 class QuranRepositoryImpl @Inject constructor(
-    private val context: Context,
-    private val downloadManager: DatabaseDownloadManager,
+    private val dbConnection: QuranDbConnection,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : QuranRepository {
 
-    @Volatile
-    private var sqliteDb: SQLiteDatabase? = null
-
-    @Volatile
-    private var lastDbModified: Long = -1L
-
-    @Volatile
-    private var lastDbLength: Long = -1L
-
-    private fun getDb(): SQLiteDatabase? {
-        val file = downloadManager.getDatabaseFile()
-        if (!file.exists() || file.length() < 10_000_000L) {
-            return null
-        }
-        val modified = file.lastModified()
-        val length = file.length()
-        if (sqliteDb?.isOpen == true && modified == lastDbModified && length == lastDbLength) {
-            return sqliteDb
-        }
-        return synchronized(this) {
-            if (sqliteDb?.isOpen == true && modified == lastDbModified && length == lastDbLength) return sqliteDb
-            // Database file was replaced (download/import) — drop the stale handle first.
-            try {
-                sqliteDb?.close()
-            } catch (_: Exception) {
-            }
-            sqliteDb = null
-            try {
-                sqliteDb = SQLiteDatabase.openDatabase(
-                    file.absolutePath,
-                    null,
-                    SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
-                )
-                lastDbModified = modified
-                lastDbLength = length
-                sqliteDb
-            } catch (e: Exception) {
-                null
-            }
-        }
-    }
-
-    override fun closeDb() {
-        synchronized(this) {
-            try {
-                sqliteDb?.close()
-            } catch (_: Exception) {
-            }
-            sqliteDb = null
-        }
-        try {
-            com.quranwords.data.local.QuranDatabase.closeIfNeeded()
-        } catch (_: Exception) {
-        }
-    }
-
-    override fun isDatabaseReady(): Boolean = downloadManager.isDatabaseReady()
+    override val dbReadiness: StateFlow<DatabaseReadiness> = dbConnection.readiness
 
     override fun getSurahs(): Flow<List<Surah>> = flow {
-        val db = getDb()
-        if (db != null) {
+        val surahs = dbConnection.withDb { db ->
             val list = mutableListOf<Surah>()
             try {
                 val cursor = db.rawQuery(
@@ -126,22 +70,22 @@ class QuranRepositoryImpl @Inject constructor(
             } catch (e: Exception) {
                 // Fallback to meta
             }
-            if (list.isNotEmpty()) {
-                emit(list)
-                return@flow
-            }
+            list
+        }
+
+        if (!surahs.isNullOrEmpty()) {
+            emit(surahs)
+            return@flow
         }
 
         // Fallback Surahs
-        val fallback = SurahMetadata.SURAHS.map {
+        emit(SurahMetadata.SURAHS.map {
             Surah(it.id, it.nameAr, it.nameEn, it.ayahCount, it.revelationType, it.juzStart)
-        }
-        emit(fallback)
+        })
     }.flowOn(ioDispatcher)
 
     override suspend fun getSurahById(id: Int): Surah? = withContext(ioDispatcher) {
-        val db = getDb()
-        if (db != null) {
+        val surah = dbConnection.withDb { db ->
             try {
                 val cursor = db.rawQuery(
                     "SELECT id, name_ar, name_en, ayah_count, revelation_type, juz_start FROM surahs WHERE id = ? LIMIT 1",
@@ -149,7 +93,7 @@ class QuranRepositoryImpl @Inject constructor(
                 )
                 cursor.use {
                     if (it.moveToNext()) {
-                        return@withContext Surah(
+                        return@withDb Surah(
                             id = it.getInt(0),
                             nameAr = it.getString(1) ?: "",
                             nameEn = it.getString(2) ?: "",
@@ -162,16 +106,16 @@ class QuranRepositoryImpl @Inject constructor(
             } catch (e: Exception) {
                 // fallback
             }
+            null
         }
-        SurahMetadata.SURAHS.firstOrNull { it.id == id }?.let {
+        surah ?: SurahMetadata.SURAHS.firstOrNull { it.id == id }?.let {
             Surah(it.id, it.nameAr, it.nameEn, it.ayahCount, it.revelationType, it.juzStart)
         }
     }
 
     override fun getAyatBySurah(surahId: Int): Flow<List<Ayah>> = flow {
-        val db = getDb()
-        if (db != null) {
-            val ayatList = mutableListOf<Ayah>()
+        val ayatList = dbConnection.withDb { db ->
+            val rows = mutableListOf<Ayah>()
             try {
                 val cursor = db.rawQuery(
                     "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number FROM ayat WHERE surah = ? ORDER BY ayah ASC",
@@ -187,7 +131,7 @@ class QuranRepositoryImpl @Inject constructor(
                         val wCount = c.getInt(6)
 
                         val words = loadWordsForAyah(db, ayahId)
-                        ayatList.add(
+                        rows.add(
                             Ayah(
                                 id = ayahId,
                                 surah = surahId,
@@ -208,62 +152,54 @@ class QuranRepositoryImpl @Inject constructor(
             } catch (e: Exception) {
                 // Fallback
             }
-            if (ayatList.isNotEmpty()) {
-                emit(ayatList)
-                return@flow
-            } else {
-                // No seed fallback - emit empty so UI shows download prompt smoothly without stutter
-                emit(emptyList())
-                return@flow
-            }
+            rows
         }
 
-        // No DB - emit empty, UI will show download required (no preview to avoid stutter)
-        emit(emptyList())
+        // No seed fallback - UI shows the download prompt for an empty corpus.
+        emit(ayatList.orEmpty())
     }.flowOn(ioDispatcher)
 
     override suspend fun getAyatBySurahFull(surahId: Int): List<Ayah> = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext emptyList()
-        val rows = mutableListOf<Ayah>()
-        val ayahIds = mutableListOf<Int>()
-        try {
-            val cursor = db.rawQuery(
-                "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number FROM ayat WHERE surah = ? ORDER BY ayah ASC",
-                arrayOf(surahId.toString())
-            )
-            cursor.use { c ->
-                while (c.moveToNext()) {
-                    val ayahId = c.getInt(0)
-                    ayahIds += ayahId
-                    rows += Ayah(
-                        id = ayahId,
-                        surah = surahId,
-                        ayah = c.getInt(2),
-                        textUthmani = sanitizeUthmanicText(c.getString(3) ?: ""),
-                        textUthmaniPlain = c.getString(4) ?: "",
-                        textImlaei = c.getString(5) ?: "",
-                        wordCount = c.getInt(6),
-                        // Attached below in one batched query instead of per row.
-                        words = emptyList(),
-                        juz = if (c.isNull(7)) null else c.getInt(7),
-                        hizb = if (c.isNull(8)) null else c.getInt(8),
-                        rubElHizb = if (c.isNull(9)) null else c.getInt(9),
-                        pageNumber = if (c.isNull(10)) null else c.getInt(10)
-                    )
+        dbConnection.withDb { db ->
+            val rows = mutableListOf<Ayah>()
+            val ayahIds = mutableListOf<Int>()
+            try {
+                val cursor = db.rawQuery(
+                    "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number FROM ayat WHERE surah = ? ORDER BY ayah ASC",
+                    arrayOf(surahId.toString())
+                )
+                cursor.use { c ->
+                    while (c.moveToNext()) {
+                        val ayahId = c.getInt(0)
+                        ayahIds += ayahId
+                        rows += Ayah(
+                            id = ayahId,
+                            surah = surahId,
+                            ayah = c.getInt(2),
+                            textUthmani = sanitizeUthmanicText(c.getString(3) ?: ""),
+                            textUthmaniPlain = c.getString(4) ?: "",
+                            textImlaei = c.getString(5) ?: "",
+                            wordCount = c.getInt(6),
+                            // Attached below in one batched query instead of per row.
+                            words = emptyList(),
+                            juz = if (c.isNull(7)) null else c.getInt(7),
+                            hizb = if (c.isNull(8)) null else c.getInt(8),
+                            rubElHizb = if (c.isNull(9)) null else c.getInt(9),
+                            pageNumber = if (c.isNull(10)) null else c.getInt(10)
+                        )
+                    }
                 }
+            } catch (_: Exception) {
+                // Keep whatever was read before the failure, as before.
             }
-        } catch (_: Exception) {
-            // Keep whatever was read before the failure, as before.
-        }
-        if (rows.isEmpty()) return@withContext emptyList()
-        val wordsByAyah = try {
-            loadWordsForAyat(db, ayahIds)
-        } catch (_: Exception) {
-            emptyMap()
-        }
-        return@withContext rows.map { ayah ->
-            ayah.copy(words = wordsByAyah[ayah.id].orEmpty())
-        }
+            if (rows.isEmpty()) return@withDb emptyList()
+            val wordsByAyah = try {
+                loadWordsForAyat(db, ayahIds)
+            } catch (_: Exception) {
+                emptyMap()
+            }
+            rows.map { ayah -> ayah.copy(words = wordsByAyah[ayah.id].orEmpty()) }
+        }.orEmpty()
     }
 
     /**
@@ -276,37 +212,38 @@ class QuranRepositoryImpl @Inject constructor(
      */
     override suspend fun getAyatByPageRangeFull(firstPage: Int, lastPage: Int): Result<List<Ayah>> = withContext(ioDispatcher) {
         runCatchingResult {
-            val db = getDb() ?: return@runCatchingResult emptyList()
-            val rows = mutableListOf<Ayah>()
-            val ayahIds = mutableListOf<Int>()
-            val cursor = db.rawQuery(
-                "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number " +
-                    "FROM ayat WHERE page_number BETWEEN ? AND ? ORDER BY surah ASC, ayah ASC",
-                arrayOf(firstPage.toString(), lastPage.toString())
-            )
-            cursor.use { c ->
-                while (c.moveToNext()) {
-                    val ayahId = c.getInt(0)
-                    ayahIds += ayahId
-                    rows += Ayah(
-                        id = ayahId,
-                        surah = c.getInt(1),
-                        ayah = c.getInt(2),
-                        textUthmani = sanitizeUthmanicText(c.getString(3) ?: ""),
-                        textUthmaniPlain = c.getString(4) ?: "",
-                        textImlaei = c.getString(5) ?: "",
-                        wordCount = c.getInt(6),
-                        words = emptyList(),
-                        juz = if (c.isNull(7)) null else c.getInt(7),
-                        hizb = if (c.isNull(8)) null else c.getInt(8),
-                        rubElHizb = if (c.isNull(9)) null else c.getInt(9),
-                        pageNumber = if (c.isNull(10)) null else c.getInt(10)
-                    )
+            dbConnection.withDb { db ->
+                val rows = mutableListOf<Ayah>()
+                val ayahIds = mutableListOf<Int>()
+                val cursor = db.rawQuery(
+                    "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number " +
+                        "FROM ayat WHERE page_number BETWEEN ? AND ? ORDER BY surah ASC, ayah ASC",
+                    arrayOf(firstPage.toString(), lastPage.toString())
+                )
+                cursor.use { c ->
+                    while (c.moveToNext()) {
+                        val ayahId = c.getInt(0)
+                        ayahIds += ayahId
+                        rows += Ayah(
+                            id = ayahId,
+                            surah = c.getInt(1),
+                            ayah = c.getInt(2),
+                            textUthmani = sanitizeUthmanicText(c.getString(3) ?: ""),
+                            textUthmaniPlain = c.getString(4) ?: "",
+                            textImlaei = c.getString(5) ?: "",
+                            wordCount = c.getInt(6),
+                            words = emptyList(),
+                            juz = if (c.isNull(7)) null else c.getInt(7),
+                            hizb = if (c.isNull(8)) null else c.getInt(8),
+                            rubElHizb = if (c.isNull(9)) null else c.getInt(9),
+                            pageNumber = if (c.isNull(10)) null else c.getInt(10)
+                        )
+                    }
                 }
-            }
-            if (rows.isEmpty()) return@runCatchingResult emptyList()
-            val wordsByAyah = loadWordsForAyat(db, ayahIds)
-            rows.map { ayah -> ayah.copy(words = wordsByAyah[ayah.id].orEmpty()) }
+                if (rows.isEmpty()) return@withDb emptyList()
+                val wordsByAyah = loadWordsForAyat(db, ayahIds)
+                rows.map { ayah -> ayah.copy(words = wordsByAyah[ayah.id].orEmpty()) }
+            }.orEmpty()
         }
     }
 
@@ -314,15 +251,16 @@ class QuranRepositoryImpl @Inject constructor(
         getAyatByPageRangeFull(pageNumber, pageNumber)
 
     override suspend fun getMaxPageNumber(): Int = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext 604
-        try {
-            val cursor = db.rawQuery("SELECT MAX(page_number) FROM ayat", null)
-            cursor.use { c ->
-                if (c.moveToNext() && !c.isNull(0)) c.getInt(0).coerceIn(1, 604) else 604
+        dbConnection.withDb { db ->
+            try {
+                val cursor = db.rawQuery("SELECT MAX(page_number) FROM ayat", null)
+                cursor.use { c ->
+                    if (c.moveToNext() && !c.isNull(0)) c.getInt(0).coerceIn(1, 604) else 604
+                }
+            } catch (_: Exception) {
+                604
             }
-        } catch (_: Exception) {
-            604
-        }
+        } ?: 604
     }
 
     /**
@@ -440,8 +378,7 @@ class QuranRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getAyahWithWords(surahId: Int, ayahNum: Int): Ayah? = withContext(ioDispatcher) {
-        val db = getDb()
-        if (db != null) {
+        val ayah = dbConnection.withDb { db ->
             try {
                 val cursor = db.rawQuery(
                     "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number FROM ayat WHERE surah = ? AND ayah = ? LIMIT 1",
@@ -451,7 +388,7 @@ class QuranRepositoryImpl @Inject constructor(
                     if (c.moveToNext()) {
                         val ayahId = c.getInt(0)
                         val words = loadWordsForAyah(db, ayahId)
-                        return@withContext Ayah(
+                        return@withDb Ayah(
                             id = ayahId,
                             surah = surahId,
                             ayah = ayahNum,
@@ -470,13 +407,13 @@ class QuranRepositoryImpl @Inject constructor(
             } catch (e: Exception) {
                 // fallback
             }
+            null
         }
-        getSeedAyat(surahId).firstOrNull { it.ayah == ayahNum }
+        ayah ?: getSeedAyat(surahId).firstOrNull { it.ayah == ayahNum }
     }
 
     override suspend fun getRootsPaged(limit: Int, offset: Int): List<RootItem> = withContext(ioDispatcher) {
-        val db = getDb()
-        if (db != null) {
+        val roots = dbConnection.withDb { db ->
             val list = mutableListOf<RootItem>()
             try {
                 val sql = """
@@ -495,15 +432,13 @@ class QuranRepositoryImpl @Inject constructor(
             } catch (e: Exception) {
                 // fallback
             }
-            if (list.isNotEmpty()) return@withContext list
+            list
         }
-
-        getSeedRoots().drop(offset).take(limit)
+        if (!roots.isNullOrEmpty()) roots else getSeedRoots().drop(offset).take(limit)
     }
 
     override suspend fun getAllRoots(): List<RootItem> = withContext(ioDispatcher) {
-        val db = getDb()
-        if (db != null) {
+        val roots = dbConnection.withDb { db ->
             val list = mutableListOf<RootItem>()
             try {
                 val sql = """
@@ -521,10 +456,9 @@ class QuranRepositoryImpl @Inject constructor(
             } catch (e: Exception) {
                 // fallback
             }
-            if (list.isNotEmpty()) return@withContext list
+            list
         }
-
-        getSeedRoots()
+        if (!roots.isNullOrEmpty()) roots else getSeedRoots()
     }
 
     /**
@@ -544,19 +478,17 @@ class QuranRepositoryImpl @Inject constructor(
     )
 
     override suspend fun getRootDetail(rootId: Int): RootDetail? = withContext(ioDispatcher) {
-        val db = getDb()
-        if (db != null) {
+        val detail = dbConnection.withDb { db ->
             try {
                 var rootText = ""
                 var glossAr: String? = null
                 var glossEn: String? = null
-                var summaryAr: String? = null
                 var summaryModel: String? = null
                 var summaryGeneratedAt: String? = null
 
                 val rCursor = db.rawQuery(
                     """
-                    SELECT r.id, r.root, rg.gloss_ar, rg.gloss_en, ra.summary_ar, ra.model, ra.generated_at
+                    SELECT r.id, r.root, rg.gloss_ar, rg.gloss_en, ra.model, ra.generated_at
                     FROM roots r 
                     LEFT JOIN root_glosses rg ON rg.root_id = r.id
                     LEFT JOIN root_ai_summary ra ON ra.root_id = r.id
@@ -569,9 +501,8 @@ class QuranRepositoryImpl @Inject constructor(
                         rootText = it.getString(1) ?: ""
                         glossAr = it.getString(2)
                         glossEn = it.getString(3)
-                        summaryAr = it.getString(4)
-                        summaryModel = it.getString(5)
-                        summaryGeneratedAt = it.getString(6)
+                        summaryModel = it.getString(4)
+                        summaryGeneratedAt = it.getString(5)
                     }
                 }
 
@@ -714,9 +645,8 @@ class QuranRepositoryImpl @Inject constructor(
                         occurrencesCount = totalOccurrences
                     )
 
-                    return@withContext RootDetail(
+                    return@withDb RootDetail(
                         item = rootItem,
-                        aiSummary = summaryAr,
                         aiModel = summaryModel,
                         aiGeneratedAt = summaryGeneratedAt,
                         aiExtended = aiExtended,
@@ -729,260 +659,266 @@ class QuranRepositoryImpl @Inject constructor(
             } catch (e: Exception) {
                 // fallback
             }
+            null
         }
 
-        getSeedRootDetail(rootId)
+        detail ?: getSeedRootDetail(rootId)
     }
 
     override suspend fun getRootOccurrencesPaged(rootId: Int, limit: Int, offset: Int): List<AyahOccurrenceModel> = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<AyahOccurrenceModel>()
-        try {
-            val sql = """
-                SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, REPLACE(GROUP_CONCAT(DISTINCT w.text), ',', '، ')
-                FROM word_morphology wm
-                JOIN word_ayah wa ON wa.id = wm.word_ayah_id
-                JOIN ayat a ON a.id = wa.ayah_id
-                JOIN surahs s ON s.id = a.surah
-                JOIN words w ON w.id = wa.word_id
-                WHERE wm.root_id = ?
-                GROUP BY a.id
-                ORDER BY a.surah ASC, a.ayah ASC
-                LIMIT ? OFFSET ?
-            """.trimIndent()
-            val cursor = db.rawQuery(sql, arrayOf(rootId.toString(), limit.toString(), offset.toString()))
-            cursor.use {
-                while (it.moveToNext()) {
-                    list.add(
-                        AyahOccurrenceModel(
-                            surahId = it.getInt(0),
-                            surahNameAr = it.getString(1) ?: "",
-                            ayahNum = it.getInt(2),
-                            textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
-                            matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+        dbConnection.withDb { db ->
+            val list = mutableListOf<AyahOccurrenceModel>()
+            try {
+                val sql = """
+                    SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, REPLACE(GROUP_CONCAT(DISTINCT w.text), ',', '، ')
+                    FROM word_morphology wm
+                    JOIN word_ayah wa ON wa.id = wm.word_ayah_id
+                    JOIN ayat a ON a.id = wa.ayah_id
+                    JOIN surahs s ON s.id = a.surah
+                    JOIN words w ON w.id = wa.word_id
+                    WHERE wm.root_id = ?
+                    GROUP BY a.id
+                    ORDER BY a.surah ASC, a.ayah ASC
+                    LIMIT ? OFFSET ?
+                """.trimIndent()
+                val cursor = db.rawQuery(sql, arrayOf(rootId.toString(), limit.toString(), offset.toString()))
+                cursor.use {
+                    while (it.moveToNext()) {
+                        list.add(
+                            AyahOccurrenceModel(
+                                surahId = it.getInt(0),
+                                surahNameAr = it.getString(1) ?: "",
+                                ayahNum = it.getInt(2),
+                                textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
+                                matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+                            )
                         )
-                    )
+                    }
                 }
-            }
-        } catch (_: Exception) {}
-        return@withContext list
+            } catch (_: Exception) {}
+            list
+        }.orEmpty()
     }
 
     override suspend fun getAllRootOccurrences(rootId: Int): List<AyahOccurrenceModel> = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<AyahOccurrenceModel>()
-        try {
-            val sql = """
-                SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, REPLACE(GROUP_CONCAT(DISTINCT w.text), ',', '، ')
-                FROM word_morphology wm
-                JOIN word_ayah wa ON wa.id = wm.word_ayah_id
-                JOIN ayat a ON a.id = wa.ayah_id
-                JOIN surahs s ON s.id = a.surah
-                JOIN words w ON w.id = wa.word_id
-                WHERE wm.root_id = ?
-                GROUP BY a.id
-                ORDER BY a.surah ASC, a.ayah ASC
-            """.trimIndent()
-            val cursor = db.rawQuery(sql, arrayOf(rootId.toString()))
-            cursor.use {
-                while (it.moveToNext()) {
-                    list.add(
-                        AyahOccurrenceModel(
-                            surahId = it.getInt(0),
-                            surahNameAr = it.getString(1) ?: "",
-                            ayahNum = it.getInt(2),
-                            textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
-                            matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+        dbConnection.withDb { db ->
+            val list = mutableListOf<AyahOccurrenceModel>()
+            try {
+                val sql = """
+                    SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, REPLACE(GROUP_CONCAT(DISTINCT w.text), ',', '، ')
+                    FROM word_morphology wm
+                    JOIN word_ayah wa ON wa.id = wm.word_ayah_id
+                    JOIN ayat a ON a.id = wa.ayah_id
+                    JOIN surahs s ON s.id = a.surah
+                    JOIN words w ON w.id = wa.word_id
+                    WHERE wm.root_id = ?
+                    GROUP BY a.id
+                    ORDER BY a.surah ASC, a.ayah ASC
+                """.trimIndent()
+                val cursor = db.rawQuery(sql, arrayOf(rootId.toString()))
+                cursor.use {
+                    while (it.moveToNext()) {
+                        list.add(
+                            AyahOccurrenceModel(
+                                surahId = it.getInt(0),
+                                surahNameAr = it.getString(1) ?: "",
+                                ayahNum = it.getInt(2),
+                                textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
+                                matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+                            )
                         )
-                    )
+                    }
                 }
-            }
-        } catch (_: Exception) {}
-        return@withContext list
+            } catch (_: Exception) {}
+            list
+        }.orEmpty()
     }
 
     override suspend fun getRootOccurrencesCount(rootId: Int): Int = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext 0
-        try {
-            val cursor = db.rawQuery(
-                "SELECT COUNT(DISTINCT wa.ayah_id) FROM word_morphology wm JOIN word_ayah wa ON wa.id = wm.word_ayah_id WHERE wm.root_id = ?",
-                arrayOf(rootId.toString())
-            )
-            cursor.use { if (it.moveToNext()) return@withContext it.getInt(0) }
-        } catch (_: Exception) {}
-        return@withContext 0
+        dbConnection.withDb { db ->
+            try {
+                val cursor = db.rawQuery(
+                    "SELECT COUNT(DISTINCT wa.ayah_id) FROM word_morphology wm JOIN word_ayah wa ON wa.id = wm.word_ayah_id WHERE wm.root_id = ?",
+                    arrayOf(rootId.toString())
+                )
+                cursor.use { if (it.moveToNext()) it.getInt(0) else 0 }
+            } catch (_: Exception) {
+                0
+            }
+        } ?: 0
     }
 
     override suspend fun getRootWords(rootId: Int): List<RootWordModel> = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<RootWordModel>()
-        try {
-            // Merge diacritized variants by clean text: كَتَبَ and كَتَبُ share one row.
-            // Count is DISTINCT ayat across the whole group (shared ayat counted once).
-            // Display text is the clean (undiacritized) group key itself.
-            val sql = """
-                SELECT MIN(w.id), COALESCE(w.text_clean, w.text), COUNT(DISTINCT wa.ayah_id), GROUP_CONCAT(DISTINCT w.id)
-                FROM word_morphology wm
-                JOIN word_ayah wa ON wa.id = wm.word_ayah_id
-                JOIN words w ON w.id = wa.word_id
-                WHERE wm.root_id = ?
-                GROUP BY COALESCE(w.text_clean, w.text)
-                ORDER BY 3 DESC, 2 ASC
-            """.trimIndent()
-            val cursor = db.rawQuery(sql, arrayOf(rootId.toString()))
-            cursor.use {
-                while (it.moveToNext()) {
-                    val ids = (it.getString(3) ?: "")
-                        .split(",")
-                        .mapNotNull { id -> id.toIntOrNull() }
-                        .distinct()
-                        .sorted()
-                    list.add(
-                        RootWordModel(
-                            wordId = it.getInt(0),
-                            text = sanitizeUthmanicText(it.getString(1) ?: ""),
-                            occurrencesCount = it.getInt(2),
-                            wordIds = ids.ifEmpty { listOf(it.getInt(0)) }
+        dbConnection.withDb { db ->
+            val list = mutableListOf<RootWordModel>()
+            try {
+                // Merge diacritized variants by clean text: كَتَبَ and كَتَبُ share one row.
+                // Count is DISTINCT ayat across the whole group (shared ayat counted once).
+                // Display text is the clean (undiacritized) group key itself.
+                val sql = """
+                    SELECT MIN(w.id), COALESCE(w.text_clean, w.text), COUNT(DISTINCT wa.ayah_id), GROUP_CONCAT(DISTINCT w.id)
+                    FROM word_morphology wm
+                    JOIN word_ayah wa ON wa.id = wm.word_ayah_id
+                    JOIN words w ON w.id = wa.word_id
+                    WHERE wm.root_id = ?
+                    GROUP BY COALESCE(w.text_clean, w.text)
+                    ORDER BY 3 DESC, 2 ASC
+                """.trimIndent()
+                val cursor = db.rawQuery(sql, arrayOf(rootId.toString()))
+                cursor.use {
+                    while (it.moveToNext()) {
+                        val ids = (it.getString(3) ?: "")
+                            .split(",")
+                            .mapNotNull { id -> id.toIntOrNull() }
+                            .distinct()
+                            .sorted()
+                        list.add(
+                            RootWordModel(
+                                wordId = it.getInt(0),
+                                text = sanitizeUthmanicText(it.getString(1) ?: ""),
+                                occurrencesCount = it.getInt(2),
+                                wordIds = ids.ifEmpty { listOf(it.getInt(0)) }
+                            )
                         )
-                    )
+                    }
                 }
-            }
-        } catch (_: Exception) {}
-        return@withContext list
+            } catch (_: Exception) {}
+            list
+        }.orEmpty()
     }
 
     override suspend fun getWordOccurrencesPaged(rootId: Int, wordIds: List<Int>, limit: Int, offset: Int): List<AyahOccurrenceModel> = withContext(ioDispatcher) {
         if (wordIds.isEmpty()) return@withContext emptyList()
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<AyahOccurrenceModel>()
-        try {
-            val placeholders = wordIds.joinToString(",") { "?" }
-            val sql = """
-                SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, w.text
-                FROM word_morphology wm
-                JOIN word_ayah wa ON wa.id = wm.word_ayah_id
-                JOIN ayat a ON a.id = wa.ayah_id
-                JOIN surahs s ON s.id = a.surah
-                JOIN words w ON w.id = wa.word_id
-                WHERE wm.root_id = ? AND wa.word_id IN ($placeholders)
-                GROUP BY a.id
-                ORDER BY a.surah ASC, a.ayah ASC
-                LIMIT ? OFFSET ?
-            """.trimIndent()
-            val cursor = db.rawQuery(
-                sql,
-                arrayOf(rootId.toString()) + wordIds.map { it.toString() }.toTypedArray() +
-                    arrayOf(limit.toString(), offset.toString())
-            )
-            cursor.use {
-                while (it.moveToNext()) {
-                    list.add(
-                        AyahOccurrenceModel(
-                            surahId = it.getInt(0),
-                            surahNameAr = it.getString(1) ?: "",
-                            ayahNum = it.getInt(2),
-                            textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
-                            matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+        dbConnection.withDb { db ->
+            val list = mutableListOf<AyahOccurrenceModel>()
+            try {
+                val placeholders = wordIds.joinToString(",") { "?" }
+                val sql = """
+                    SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, w.text
+                    FROM word_morphology wm
+                    JOIN word_ayah wa ON wa.id = wm.word_ayah_id
+                    JOIN ayat a ON a.id = wa.ayah_id
+                    JOIN surahs s ON s.id = a.surah
+                    JOIN words w ON w.id = wa.word_id
+                    WHERE wm.root_id = ? AND wa.word_id IN ($placeholders)
+                    GROUP BY a.id
+                    ORDER BY a.surah ASC, a.ayah ASC
+                    LIMIT ? OFFSET ?
+                """.trimIndent()
+                val cursor = db.rawQuery(
+                    sql,
+                    arrayOf(rootId.toString()) + wordIds.map { it.toString() }.toTypedArray() +
+                        arrayOf(limit.toString(), offset.toString())
+                )
+                cursor.use {
+                    while (it.moveToNext()) {
+                        list.add(
+                            AyahOccurrenceModel(
+                                surahId = it.getInt(0),
+                                surahNameAr = it.getString(1) ?: "",
+                                ayahNum = it.getInt(2),
+                                textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
+                                matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+                            )
                         )
-                    )
+                    }
                 }
-            }
-        } catch (_: Exception) {}
-        return@withContext list
+            } catch (_: Exception) {}
+            list
+        }.orEmpty()
     }
 
     override suspend fun getAllWordOccurrences(rootId: Int, wordIds: List<Int>): List<AyahOccurrenceModel> = withContext(ioDispatcher) {
         if (wordIds.isEmpty()) return@withContext emptyList()
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<AyahOccurrenceModel>()
-        try {
-            val placeholders = wordIds.joinToString(",") { "?" }
-            val sql = """
-                SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, w.text
-                FROM word_morphology wm
-                JOIN word_ayah wa ON wa.id = wm.word_ayah_id
-                JOIN ayat a ON a.id = wa.ayah_id
-                JOIN surahs s ON s.id = a.surah
-                JOIN words w ON w.id = wa.word_id
-                WHERE wm.root_id = ? AND wa.word_id IN ($placeholders)
-                GROUP BY a.id
-                ORDER BY a.surah ASC, a.ayah ASC
-            """.trimIndent()
-            val cursor = db.rawQuery(
-                sql,
-                arrayOf(rootId.toString()) + wordIds.map { it.toString() }.toTypedArray()
-            )
-            cursor.use {
-                while (it.moveToNext()) {
-                    list.add(
-                        AyahOccurrenceModel(
-                            surahId = it.getInt(0),
-                            surahNameAr = it.getString(1) ?: "",
-                            ayahNum = it.getInt(2),
-                            textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
-                            matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+        dbConnection.withDb { db ->
+            val list = mutableListOf<AyahOccurrenceModel>()
+            try {
+                val placeholders = wordIds.joinToString(",") { "?" }
+                val sql = """
+                    SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, w.text
+                    FROM word_morphology wm
+                    JOIN word_ayah wa ON wa.id = wm.word_ayah_id
+                    JOIN ayat a ON a.id = wa.ayah_id
+                    JOIN surahs s ON s.id = a.surah
+                    JOIN words w ON w.id = wa.word_id
+                    WHERE wm.root_id = ? AND wa.word_id IN ($placeholders)
+                    GROUP BY a.id
+                    ORDER BY a.surah ASC, a.ayah ASC
+                """.trimIndent()
+                val cursor = db.rawQuery(
+                    sql,
+                    arrayOf(rootId.toString()) + wordIds.map { it.toString() }.toTypedArray()
+                )
+                cursor.use {
+                    while (it.moveToNext()) {
+                        list.add(
+                            AyahOccurrenceModel(
+                                surahId = it.getInt(0),
+                                surahNameAr = it.getString(1) ?: "",
+                                ayahNum = it.getInt(2),
+                                textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
+                                matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+                            )
                         )
-                    )
+                    }
                 }
-            }
-        } catch (_: Exception) {}
-        return@withContext list
+            } catch (_: Exception) {}
+            list
+        }.orEmpty()
     }
 
     override suspend fun getAllOccurrencesForWords(rootId: Int, wordIds: List<Int>): List<AyahOccurrenceModel> = withContext(ioDispatcher) {
         if (wordIds.isEmpty()) return@withContext emptyList()
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<AyahOccurrenceModel>()
-        try {
-            val placeholders = wordIds.joinToString(",") { "?" }
-            val sql = """
-                SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, REPLACE(GROUP_CONCAT(DISTINCT w.text), ',', '، ')
-                FROM word_morphology wm
-                JOIN word_ayah wa ON wa.id = wm.word_ayah_id
-                JOIN ayat a ON a.id = wa.ayah_id
-                JOIN surahs s ON s.id = a.surah
-                JOIN words w ON w.id = wa.word_id
-                WHERE wm.root_id = ? AND wa.word_id IN ($placeholders)
-                GROUP BY a.id
-                ORDER BY a.surah ASC, a.ayah ASC
-            """.trimIndent()
-            val args = arrayOf(rootId.toString()) + wordIds.map { it.toString() }.toTypedArray()
-            val cursor = db.rawQuery(sql, args)
-            cursor.use {
-                while (it.moveToNext()) {
-                    list.add(
-                        AyahOccurrenceModel(
-                            surahId = it.getInt(0),
-                            surahNameAr = it.getString(1) ?: "",
-                            ayahNum = it.getInt(2),
-                            textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
-                            matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+        dbConnection.withDb { db ->
+            val list = mutableListOf<AyahOccurrenceModel>()
+            try {
+                val placeholders = wordIds.joinToString(",") { "?" }
+                val sql = """
+                    SELECT a.surah, s.name_ar, a.ayah, a.text_uthmani, REPLACE(GROUP_CONCAT(DISTINCT w.text), ',', '، ')
+                    FROM word_morphology wm
+                    JOIN word_ayah wa ON wa.id = wm.word_ayah_id
+                    JOIN ayat a ON a.id = wa.ayah_id
+                    JOIN surahs s ON s.id = a.surah
+                    JOIN words w ON w.id = wa.word_id
+                    WHERE wm.root_id = ? AND wa.word_id IN ($placeholders)
+                    GROUP BY a.id
+                    ORDER BY a.surah ASC, a.ayah ASC
+                """.trimIndent()
+                val args = arrayOf(rootId.toString()) + wordIds.map { it.toString() }.toTypedArray()
+                val cursor = db.rawQuery(sql, args)
+                cursor.use {
+                    while (it.moveToNext()) {
+                        list.add(
+                            AyahOccurrenceModel(
+                                surahId = it.getInt(0),
+                                surahNameAr = it.getString(1) ?: "",
+                                ayahNum = it.getInt(2),
+                                textUthmani = sanitizeUthmanicText(it.getString(3) ?: ""),
+                                matchedWordText = sanitizeUthmanicText(it.getString(4) ?: "")
+                            )
                         )
-                    )
+                    }
                 }
-            }
-        } catch (_: Exception) {}
-        return@withContext list
+            } catch (_: Exception) {}
+            list
+        }.orEmpty()
     }
 
     override suspend fun getRootByText(rootText: String): RootDetail? = withContext(ioDispatcher) {
-        val db = getDb()
-        if (db != null) {
+        val rootId = dbConnection.withDb { db ->
             try {
                 val clean = ArabicNormalizer.normalizeAr(rootText)
                 val cursor = db.rawQuery(
                     "SELECT id FROM roots WHERE root = ? OR root = ? LIMIT 1",
                     arrayOf(rootText, clean)
                 )
-                cursor.use {
-                    if (it.moveToNext()) {
-                        return@withContext getRootDetail(it.getInt(0))
-                    }
-                }
+                cursor.use { if (it.moveToNext()) it.getInt(0) else null }
             } catch (e: Exception) {
                 // fallback
+                null
             }
         }
+        if (rootId != null) return@withContext getRootDetail(rootId)
         getSeedRoots().firstOrNull { it.root == rootText }?.let {
             getRootDetail(it.id)
         }
@@ -996,7 +932,7 @@ class QuranRepositoryImpl @Inject constructor(
             roots = searchRootsPaged(trimmed, pageSize, 0),
             masadir = searchMasadirPaged(trimmed, pageSize, 0),
             derivatives = searchDerivativesPaged(trimmed, pageSize, 0),
-            ayat = searchAyatPaged(trimmed, pageSize, 0, null),
+            ayat = searchAyatPaged(trimmed, pageSize, 0),
             words = searchWordsPaged(trimmed, pageSize, 0)
         )
     }
@@ -1005,8 +941,7 @@ class QuranRepositoryImpl @Inject constructor(
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
         val normalized = ArabicNormalizer.normalizeAr(trimmed)
-        val db = getDb()
-        if (db != null) {
+        val roots = dbConnection.withDb { db ->
             val list = mutableListOf<RootItem>()
             try {
                 val built = SearchQueryBuilder.rootsSearchQuery(trimmed, normalized, limit, offset)
@@ -1016,11 +951,12 @@ class QuranRepositoryImpl @Inject constructor(
                         list.add(readRootItem(it))
                     }
                 }
-                return@withContext list
             } catch (e: Exception) {
-                // fallback below
+                // Return the partial list (if any), as before; seeds only when the DB is unavailable.
             }
+            list
         }
+        if (roots != null) return@withContext roots
         getSeedRoots().filter {
             it.root.contains(trimmed) ||
                 it.root.contains(normalized) ||
@@ -1032,78 +968,73 @@ class QuranRepositoryImpl @Inject constructor(
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
         val normalized = ArabicNormalizer.normalizeAr(trimmed)
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<MasdarModel>()
-        try {
-            val cursor = db.rawQuery(
-                "SELECT id, form, masdar_ar, pattern, is_attested, source, root_id FROM masadir WHERE masdar_plain LIKE ? OR masdar_ar LIKE ? LIMIT ? OFFSET ?",
-                arrayOf("%$normalized%", "%$trimmed%", limit.toString(), offset.toString())
-            )
-            cursor.use {
-                while (it.moveToNext()) {
-                    list.add(
-                        MasdarModel(
-                            id = it.getInt(0),
-                            form = it.getString(1),
-                            masdarAr = it.getString(2) ?: "",
-                            pattern = it.getString(3),
-                            isAttested = it.getInt(4) == 1,
-                            source = it.getString(5),
-                            rootId = if (it.isNull(6)) null else it.getInt(6)
+        dbConnection.withDb { db ->
+            val list = mutableListOf<MasdarModel>()
+            try {
+                val built = SearchQueryBuilder.masadirSearchQuery(trimmed, normalized, limit, offset)
+                val cursor = db.rawQuery(built.sql, built.args.map { it.toString() }.toTypedArray())
+                cursor.use {
+                    while (it.moveToNext()) {
+                        list.add(
+                            MasdarModel(
+                                id = it.getInt(0),
+                                form = it.getString(1),
+                                masdarAr = it.getString(2) ?: "",
+                                pattern = it.getString(3),
+                                isAttested = it.getInt(4) == 1,
+                                source = it.getString(5),
+                                rootId = if (it.isNull(6)) null else it.getInt(6)
+                            )
                         )
-                    )
+                    }
                 }
+            } catch (e: Exception) {
+                // return partial list
             }
-        } catch (e: Exception) {
-            // return partial list
-        }
-        return@withContext list
+            list
+        }.orEmpty()
     }
 
     override suspend fun searchDerivativesPaged(query: String, limit: Int, offset: Int): List<DerivativeModel> = withContext(ioDispatcher) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
         val normalized = ArabicNormalizer.normalizeAr(trimmed)
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<DerivativeModel>()
-        try {
-            val cursor = db.rawQuery(
-                "SELECT id, form_ar, pattern, derivative_type, is_quranic, source, root_id FROM derivatives WHERE form_plain LIKE ? OR form_ar LIKE ? LIMIT ? OFFSET ?",
-                arrayOf("%$normalized%", "%$trimmed%", limit.toString(), offset.toString())
-            )
-            cursor.use {
-                while (it.moveToNext()) {
-                    list.add(
-                        DerivativeModel(
-                            id = it.getInt(0),
-                            formAr = it.getString(1) ?: "",
-                            pattern = it.getString(2) ?: "",
-                            derivativeType = it.getString(3) ?: "",
-                            isQuranic = it.getInt(4) == 1,
-                            source = it.getString(5),
-                            rootId = if (it.isNull(6)) null else it.getInt(6)
+        dbConnection.withDb { db ->
+            val list = mutableListOf<DerivativeModel>()
+            try {
+                val built = SearchQueryBuilder.derivativesSearchQuery(trimmed, normalized, limit, offset)
+                val cursor = db.rawQuery(built.sql, built.args.map { it.toString() }.toTypedArray())
+                cursor.use {
+                    while (it.moveToNext()) {
+                        list.add(
+                            DerivativeModel(
+                                id = it.getInt(0),
+                                formAr = it.getString(1) ?: "",
+                                pattern = it.getString(2) ?: "",
+                                derivativeType = it.getString(3) ?: "",
+                                isQuranic = it.getInt(4) == 1,
+                                source = it.getString(5),
+                                rootId = if (it.isNull(6)) null else it.getInt(6)
+                            )
                         )
-                    )
+                    }
                 }
+            } catch (e: Exception) {
+                // return partial list
             }
-        } catch (e: Exception) {
-            // return partial list
-        }
-        return@withContext list
+            list
+        }.orEmpty()
     }
 
-    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Int?): List<Ayah> = withContext(ioDispatcher) {
+    override suspend fun searchAyatPaged(query: String, limit: Int, offset: Int, surahFilter: Set<Int>): List<Ayah> = withContext(ioDispatcher) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
         val normalized = ArabicNormalizer.normalizeAr(trimmed)
-        val db = getDb()
-        if (db != null) {
+        val ayat = dbConnection.withDb { db ->
             val list = mutableListOf<Ayah>()
             try {
-                val cursor = db.rawQuery(
-                    "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number FROM ayat WHERE text_uthmani_plain LIKE ? OR text_imlaei LIKE ? LIMIT ? OFFSET ?",
-                    arrayOf("%$normalized%", "%$trimmed%", limit.toString(), offset.toString())
-                )
+                val built = SearchQueryBuilder.ayatSearchQuery(trimmed, normalized, limit, offset, surahFilter)
+                val cursor = db.rawQuery(built.sql, built.args.map { it.toString() }.toTypedArray())
                 cursor.use {
                     while (it.moveToNext()) {
                         list.add(
@@ -1123,128 +1054,156 @@ class QuranRepositoryImpl @Inject constructor(
                         )
                     }
                 }
-                return@withContext list
             } catch (e: Exception) {
-                // fallback below
+                // Return the partial list (if any), as before; seeds only when the DB is unavailable.
             }
+            list
         }
+        if (ayat != null) return@withContext ayat
         getSeedAyat(1).filter {
-            (surahFilter == null || it.surah == surahFilter) &&
+            (surahFilter.isEmpty() || it.surah in surahFilter) &&
                 (it.textUthmaniPlain.contains(normalized) || it.textImlaei.contains(trimmed))
         }.drop(offset).take(limit)
+    }
+
+    override suspend fun countSearch(query: String, surahFilter: Set<Int>): SearchTotals = withContext(ioDispatcher) {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) return@withContext SearchTotals()
+        val normalized = ArabicNormalizer.normalizeAr(trimmed)
+        dbConnection.withDb { db ->
+            fun countOf(built: BuiltQuery): Int = try {
+                db.rawQuery(built.sql, built.args.map { it.toString() }.toTypedArray()).use { c ->
+                    if (c.moveToFirst()) c.getInt(0) else 0
+                }
+            } catch (e: Exception) {
+                0 // A failed count must not hide results.
+            }
+            SearchTotals(
+                roots = countOf(SearchQueryBuilder.rootsCountQuery(trimmed, normalized)),
+                masadir = countOf(SearchQueryBuilder.masadirCountQuery(trimmed, normalized)),
+                derivatives = countOf(SearchQueryBuilder.derivativesCountQuery(trimmed, normalized)),
+                ayat = countOf(SearchQueryBuilder.ayatCountQuery(trimmed, normalized, surahFilter)),
+                words = countOf(SearchQueryBuilder.wordsCountQuery(trimmed, normalized))
+            )
+        } ?: SearchTotals()
     }
 
     override suspend fun searchWordsPaged(query: String, limit: Int, offset: Int): List<WordToken> = withContext(ioDispatcher) {
         val trimmed = query.trim()
         if (trimmed.isBlank()) return@withContext emptyList()
         val normalized = ArabicNormalizer.normalizeAr(trimmed)
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<WordToken>()
-        try {
-            val q = com.quranwords.data.local.search.SearchQueryBuilder.wordsSearchQuery(trimmed, normalized, limit, offset)
-            val cursor = db.rawQuery(q.sql, q.args.map { it.toString() }.toTypedArray())
-            cursor.use { c ->
-                while (c.moveToNext()) {
-                    list.add(
-                        WordToken(
-                            wordId = c.getInt(0),
-                            wordAyahId = 0,
-                            position = 0,
-                            text = sanitizeUthmanicText(c.getString(1) ?: ""),
-                            textClean = sanitizeUthmanicText(c.getString(2) ?: (c.getString(3) ?: "")),
-                            translation = c.getString(4) ?: "",
-                            // The root probe (wordsSearchQuery): words without a
-                            // morphology row stay null and the UI explains it.
-                            rootId = if (c.isNull(5)) null else c.getInt(5),
-                            rootText = if (c.isNull(6)) null else c.getString(6)
+        dbConnection.withDb { db ->
+            val list = mutableListOf<WordToken>()
+            try {
+                val q = SearchQueryBuilder.wordsSearchQuery(trimmed, normalized, limit, offset)
+                val cursor = db.rawQuery(q.sql, q.args.map { it.toString() }.toTypedArray())
+                cursor.use { c ->
+                    while (c.moveToNext()) {
+                        list.add(
+                            WordToken(
+                                wordId = c.getInt(0),
+                                wordAyahId = 0,
+                                position = 0,
+                                text = sanitizeUthmanicText(c.getString(1) ?: ""),
+                                textClean = sanitizeUthmanicText(c.getString(2) ?: (c.getString(3) ?: "")),
+                                translation = c.getString(4) ?: "",
+                                // The root probe (wordsSearchQuery): words without a
+                                // morphology row stay null and the UI explains it.
+                                rootId = if (c.isNull(5)) null else c.getInt(5),
+                                rootText = if (c.isNull(6)) null else c.getString(6)
+                            )
                         )
-                    )
+                    }
                 }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
-        }
-        return@withContext list
+            list
+        }.orEmpty()
     }
 
     override suspend fun getAyahDirect(surahId: Int, ayahNum: Int): Ayah? = withContext(ioDispatcher) {
         if (surahId !in 1..114 || ayahNum < 1) return@withContext null
-        val db = getDb() ?: return@withContext null
-        try {
-            val cursor = db.rawQuery(
-                "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number FROM ayat WHERE surah = ? AND ayah = ? LIMIT 1",
-                arrayOf(surahId.toString(), ayahNum.toString())
-            )
-            cursor.use { c ->
-                if (c.moveToNext()) {
-                    Ayah(
-                        id = c.getInt(0),
-                        surah = surahId,
-                        ayah = ayahNum,
-                        textUthmani = sanitizeUthmanicText(c.getString(3) ?: ""),
-                        textUthmaniPlain = c.getString(4) ?: "",
-                        textImlaei = c.getString(5) ?: "",
-                        wordCount = c.getInt(6),
-                        juz = if (c.isNull(7)) null else c.getInt(7),
-                        hizb = if (c.isNull(8)) null else c.getInt(8),
-                        rubElHizb = if (c.isNull(9)) null else c.getInt(9),
-                        pageNumber = if (c.isNull(10)) null else c.getInt(10)
-                    )
-                } else null
+        dbConnection.withDb { db ->
+            try {
+                val cursor = db.rawQuery(
+                    "SELECT id, surah, ayah, text_uthmani, text_uthmani_plain, text_imlaei, word_count, juz, hizb, rub_el_hizb, page_number FROM ayat WHERE surah = ? AND ayah = ? LIMIT 1",
+                    arrayOf(surahId.toString(), ayahNum.toString())
+                )
+                cursor.use { c ->
+                    if (c.moveToNext()) {
+                        Ayah(
+                            id = c.getInt(0),
+                            surah = surahId,
+                            ayah = ayahNum,
+                            textUthmani = sanitizeUthmanicText(c.getString(3) ?: ""),
+                            textUthmaniPlain = c.getString(4) ?: "",
+                            textImlaei = c.getString(5) ?: "",
+                            wordCount = c.getInt(6),
+                            juz = if (c.isNull(7)) null else c.getInt(7),
+                            hizb = if (c.isNull(8)) null else c.getInt(8),
+                            rubElHizb = if (c.isNull(9)) null else c.getInt(9),
+                            pageNumber = if (c.isNull(10)) null else c.getInt(10)
+                        )
+                    } else null
+                }
+            } catch (_: Exception) {
+                null
             }
-        } catch (_: Exception) {
-            null
         }
     }
 
     override suspend fun getSurahForPage(pageNumber: Int): Pair<Int, Int>? = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext null
-        try {
-            val cursor = db.rawQuery(
-                "SELECT surah, ayah FROM ayat WHERE page_number = ? ORDER BY surah ASC, ayah ASC LIMIT 1",
-                arrayOf(pageNumber.toString())
-            )
-            cursor.use { c ->
-                if (c.moveToNext()) c.getInt(0) to c.getInt(1) else null
+        dbConnection.withDb { db ->
+            try {
+                val cursor = db.rawQuery(
+                    "SELECT surah, ayah FROM ayat WHERE page_number = ? ORDER BY surah ASC, ayah ASC LIMIT 1",
+                    arrayOf(pageNumber.toString())
+                )
+                cursor.use { c ->
+                    if (c.moveToNext()) c.getInt(0) to c.getInt(1) else null
+                }
+            } catch (_: Exception) {
+                null
             }
-        } catch (_: Exception) {
-            null
         }
     }
 
     override suspend fun getTopRoots(limit: Int): List<RootItem> = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext emptyList()
-        val list = mutableListOf<RootItem>()
-        try {
-            val q = SearchQueryBuilder.topRootsQuery(limit)
-            val cursor = db.rawQuery(q.sql, q.args.map { it.toString() }.toTypedArray())
-            cursor.use { c ->
-                while (c.moveToNext()) {
-                    list.add(readRootItem(c))
+        dbConnection.withDb { db ->
+            val list = mutableListOf<RootItem>()
+            try {
+                val q = SearchQueryBuilder.topRootsQuery(limit)
+                val cursor = db.rawQuery(q.sql, q.args.map { it.toString() }.toTypedArray())
+                cursor.use { c ->
+                    while (c.moveToNext()) {
+                        list.add(readRootItem(c))
+                    }
                 }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
-        }
-        return@withContext list
+            list
+        }.orEmpty()
     }
 
     override suspend fun getPagesForSurah(surahId: Int): List<Int> = withContext(ioDispatcher) {
-        val db = getDb() ?: return@withContext emptyList()
-        try {
-            val cursor = db.rawQuery(
-                "SELECT DISTINCT page_number FROM ayat WHERE surah = ? AND page_number IS NOT NULL ORDER BY page_number ASC",
-                arrayOf(surahId.toString())
-            )
-            cursor.use {
-                val list = mutableListOf<Int>()
-                while (it.moveToNext()) {
-                    val p = if (it.isNull(0)) null else it.getInt(0)
-                    if (p != null) list.add(p)
+        dbConnection.withDb { db ->
+            try {
+                val cursor = db.rawQuery(
+                    "SELECT DISTINCT page_number FROM ayat WHERE surah = ? AND page_number IS NOT NULL ORDER BY page_number ASC",
+                    arrayOf(surahId.toString())
+                )
+                cursor.use {
+                    val list = mutableListOf<Int>()
+                    while (it.moveToNext()) {
+                        val p = if (it.isNull(0)) null else it.getInt(0)
+                        if (p != null) list.add(p)
+                    }
+                    list
                 }
-                return@withContext list
+            } catch (_: Exception) {
+                emptyList()
             }
-        } catch (_: Exception) {
-            return@withContext emptyList()
-        }
+        }.orEmpty()
     }
 
     // Seed Data Providers for offline preview / fallback

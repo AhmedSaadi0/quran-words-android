@@ -60,7 +60,7 @@ internal fun SurahPagesPager(
     pulseAyah: AyahRef?,
     onPulseDone: () -> Unit,
     wordInteraction: WordInteractionCallbacks,
-    activeWordAction: WordActionTarget?,
+    swapWordGestures: Boolean,
     pendingPage: Int?,
     onPageChanged: (Int) -> Unit,
     onRetryPage: (Int) -> Unit,
@@ -112,7 +112,7 @@ internal fun SurahPagesPager(
                 CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             }
         } else {
-            MushafPageContent(
+            SurahMushafPage(
                 pageNumber = pageNumber,
                 ayat = ayat,
                 previousPageLast = pagesByNumber[pageNumber - 1]?.lastOrNull(),
@@ -125,7 +125,7 @@ internal fun SurahPagesPager(
                 pulseAyah = pulseAyah,
                 onPulseDone = onPulseDone,
                 wordInteraction = wordInteraction,
-                activeWordAction = activeWordAction,
+                swapWordGestures = swapWordGestures,
                 onToggleSelection = onToggleSelection,
                 onEnterSelection = onEnterSelection
             )
@@ -134,7 +134,7 @@ internal fun SurahPagesPager(
 }
 
 @Composable
-private fun MushafPageContent(
+private fun SurahMushafPage(
     pageNumber: Int,
     ayat: List<Ayah>,
     previousPageLast: Ayah?,
@@ -147,14 +147,14 @@ private fun MushafPageContent(
     pulseAyah: AyahRef?,
     onPulseDone: () -> Unit,
     wordInteraction: WordInteractionCallbacks,
-    activeWordAction: WordActionTarget?,
+    swapWordGestures: Boolean,
     onToggleSelection: (AyahRef) -> Unit,
     onEnterSelection: (AyahRef) -> Unit
 ) {
     // Full-bleed: chrome is an overlay, never part of this layout.
     val topPadding = 8.dp
     val bottomPadding = 8.dp
-    val segments = remember(ayat) { splitPageIntoSegments(ayat, activeSurahId = null) }
+    val segments = remember(ayat) { splitPageIntoSegments(ayat) }
     val first = ayat.first()
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
@@ -228,7 +228,7 @@ private fun MushafPageContent(
                             pulseAyah = pulseAyah,
                             onPulseDone = onPulseDone,
                             wordInteraction = wordInteraction,
-                            activeWordAction = activeWordAction,
+                            swapWordGestures = swapWordGestures,
                             onToggleSelection = onToggleSelection,
                             onEnterSelection = onEnterSelection
                         )

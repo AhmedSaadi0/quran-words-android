@@ -19,6 +19,7 @@ object BuildInfoModule {
     fun provideBuildInfo(): BuildInfo = BuildInfo(
         appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
         androidRelease = Build.VERSION.RELEASE ?: "",
-        locale = runCatching { Locale.getDefault().toLanguageTag() }.getOrDefault("")
+        locale = runCatching { Locale.getDefault().toLanguageTag() }.getOrDefault(""),
+        appVersionCode = BuildConfig.VERSION_CODE
     )
 }

@@ -21,7 +21,6 @@ private fun previewDetail() = RootDetail(
         id = 1, root = "كتب", glossAr = "الكتابة وما يتصل بها",
         occurrencesCount = 319, masadirCount = 2, derivativesCount = 3
     ),
-    aiSummary = "جذر يدل على الجمع والضم، ومنه الكتابة لما فيها من جمع الحروف.",
     aiModel = "gpt-4",
     aiGeneratedAt = "2024-01-02T15:04:05",
     aiExtended = AiExtendedSummary(
@@ -48,8 +47,8 @@ private fun previewState() = RootDetailUiState(
     hasAiMeta = true,
     tabs = listOf(
         RootDetailTabUi(RootDetailTab.AI_SUMMARY, 2),
-        RootDetailTabUi(RootDetailTab.MEANINGS, 2),
         RootDetailTabUi(RootDetailTab.AYAT, 319),
+        RootDetailTabUi(RootDetailTab.MEANINGS, 2),
         RootDetailTabUi(RootDetailTab.WORDS, 2),
         RootDetailTabUi(RootDetailTab.MASADIR, 1),
         RootDetailTabUi(RootDetailTab.DERIVATIVES, 1)

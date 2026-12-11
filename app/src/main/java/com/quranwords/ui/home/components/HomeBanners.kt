@@ -26,12 +26,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quranwords.R
-import com.quranwords.ui.components.DbUpdateBanner
 import com.quranwords.ui.theme.AppMotion
 import com.quranwords.ui.theme.ShapeMedium
 import com.quranwords.ui.theme.ShapeSmall
-
-/** Database-missing banner (Decision 13: 💾 → vector). */
+/** Database-missing banner. */
 @Composable
 fun DbSetupBanner(
     onNavigateToSetup: () -> Unit,
@@ -96,19 +94,32 @@ fun DbSetupBanner(
     }
 }
 
-/** Update-available banner (wraps the shared DbUpdateBanner component). */
+/** Visible failure for the manual DB-version check (P1-3). */
 @Composable
-fun HomeUpdateBanner(
-    info: com.quranwords.domain.model.DbReleaseInfo,
-    onUpdateClick: () -> Unit,
-    onDismissClick: () -> Unit,
+fun DbUpdateCheckFailedBanner(
+    message: String,
+    onRetry: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    DbUpdateBanner(
-        info = info,
-        installedName = "",
-        onUpdateClick = onUpdateClick,
-        onDismissClick = onDismissClick,
-        modifier = modifier
-    )
+    Card(
+        modifier = modifier.fillMaxWidth().testTag("db_update_check_failed_banner"),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        shape = ShapeMedium
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.db_update_check_failed, message),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+                modifier = Modifier.weight(1f)
+            )
+            Button(onClick = onRetry, shape = ShapeSmall) {
+                Text(stringResource(R.string.common_retry))
+            }
+        }
+    }
 }

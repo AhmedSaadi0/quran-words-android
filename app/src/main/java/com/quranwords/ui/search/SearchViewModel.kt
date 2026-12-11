@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.quranwords.core.util.ArabicNormalizer
 import com.quranwords.core.util.DatabaseConstants
+import com.quranwords.core.util.PagedListState
 import com.quranwords.core.util.Result
 import com.quranwords.core.util.runCatchingResult
 import com.quranwords.domain.model.RootItem
@@ -17,7 +18,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -35,13 +35,14 @@ class SearchViewModel @Inject constructor(
     private val _results = MutableStateFlow(SearchResult())
     private val _scope = MutableStateFlow(SearchScope.ALL)
     private val _lexiconSubScope = MutableStateFlow(LexiconSubScope.ROOTS)
-    private val _surahFilter = MutableStateFlow<Int?>(null)
+    private val _surahFilter = MutableStateFlow<Set<Int>>(emptySet())
     private val _recentSearches = MutableStateFlow<List<String>>(emptyList())
     private val _topRoots = MutableStateFlow<List<RootItem>>(emptyList())
     private val _bookmarkedAyat = MutableStateFlow<Set<String>>(emptySet())
     private val _isSearching = MutableStateFlow(false)
     private val _isLoadingMore = MutableStateFlow(false)
     private val _error = MutableStateFlow<String?>(null)
+    private val _pagingError = MutableStateFlow<String?>(null)
 
     private val rootsHasMore = MutableStateFlow(false)
     private val masadirHasMore = MutableStateFlow(false)
@@ -74,28 +75,43 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    val uiState: StateFlow<SearchUiState> = combine(
-        _query, _results, _scope, _lexiconSubScope, _surahFilter,
-        _recentSearches, _topRoots, _bookmarkedAyat, _isSearching, _isLoadingMore, _error
-    ) { flows ->
-        @Suppress("UNCHECKED_CAST")
-        val query = flows[0] as String
-        val results = flows[1] as SearchResult
-        val scope = flows[2] as SearchScope
-        val sub = flows[3] as LexiconSubScope
-        val filter = flows[4] as Int?
-        val recents = flows[5] as List<String>
-        @Suppress("UNCHECKED_CAST")
-        val top = flows[6] as List<RootItem>
-        val bookmarks = flows[7] as Set<String>
-        val searching = flows[8] as Boolean
-        val loadingMore = flows[9] as Boolean
-        val error = flows[10] as String?
-        SearchUiState(
-            query = query, results = results, scope = scope, lexiconSubScope = sub,
-            surahFilter = filter, recentSearches = recents, topRoots = top, bookmarkedAyat = bookmarks,
-            isSearching = searching, isLoadingMore = loadingMore, error = error
-        )
+    private data class QueryFlows(
+        val query: String,
+        val results: SearchResult,
+        val scope: SearchScope,
+        val subScope: LexiconSubScope,
+        val surahFilter: Set<Int>
+    )
+
+    private data class ResultFlows(
+        val recents: List<String>,
+        val top: List<RootItem>,
+        val bookmarks: Set<String>,
+        val searching: Boolean
+    )
+
+    /** Typed state assembly (P2-1); no positional Any casts. */
+    val uiState: StateFlow<SearchUiState> = run {
+        val queryFlow = combine(
+            _query, _results, _scope, _lexiconSubScope, _surahFilter
+        ) { query, results, scope, sub, filter ->
+            QueryFlows(query, results, scope, sub, filter)
+        }
+        val resultsFlow = combine(
+            queryFlow, _recentSearches, _topRoots, _bookmarkedAyat, _isSearching
+        ) { query, recents, top, bookmarks, searching ->
+            query to ResultFlows(recents, top, bookmarks, searching)
+        }
+        combine(resultsFlow, _isLoadingMore, _error, _pagingError) { pair, loadingMore, error, pagingError ->
+            val (query, results) = pair
+            SearchUiState(
+                query = query.query, results = query.results, scope = query.scope,
+                lexiconSubScope = query.subScope, surahFilter = query.surahFilter,
+                recentSearches = results.recents, topRoots = results.top, bookmarkedAyat = results.bookmarks,
+                isSearching = results.searching, isLoadingMore = loadingMore,
+                error = error, pagingError = pagingError
+            )
+        }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SearchUiState())
 
     fun onEvent(event: SearchEvent) {
@@ -104,15 +120,18 @@ class SearchViewModel @Inject constructor(
             is SearchEvent.NearingEnd -> loadMoreIfNeeded(event.tab, event.lastVisibleIndex)
             is SearchEvent.ScopeChanged -> _scope.value = event.scope
             is SearchEvent.LexiconSubScopeChanged -> _lexiconSubScope.value = event.subScope
-            is SearchEvent.SurahFilterChanged -> { _surahFilter.value = event.surahId; runSearch(_query.value) }
+            is SearchEvent.SurahFilterChanged -> { _surahFilter.value = event.surahIds; runSearch(_query.value) }
             is SearchEvent.RecentSearchSelected -> onQueryChanged(event.query)
             is SearchEvent.RecentSearchRemoved -> viewModelScope.launch { preferences.removeRecentSearch(event.query) }
             SearchEvent.ClearRecents -> viewModelScope.launch { preferences.clearRecentSearches() }
             SearchEvent.Retry -> retry()
+            is SearchEvent.LoadMore -> loadMore(event.tab)
+            is SearchEvent.RecordRecent -> recordRecent(event.query)
+            is SearchEvent.ToggleAyahBookmark -> toggleAyahBookmark(event.surahId, event.ayahNum)
         }
     }
 
-    fun onQueryChanged(newQuery: String) {
+    private fun onQueryChanged(newQuery: String) {
         _query.value = newQuery
         if (newQuery.isBlank()) {
             searchJob?.cancel()
@@ -120,6 +139,7 @@ class SearchViewModel @Inject constructor(
             _results.value = SearchResult()
             _isSearching.value = false
             _error.value = null
+            _pagingError.value = null
             return
         }
         runSearch(newQuery)
@@ -136,17 +156,18 @@ class SearchViewModel @Inject constructor(
             when (result) {
                 is Result.Success -> {
                     _error.value = null
+                    _pagingError.value = null
                     _results.value = result.data
                     rootsOffset = result.data.roots.size
                     masadirOffset = result.data.masadir.size
                     derivativesOffset = result.data.derivatives.size
                     ayatOffset = result.data.ayat.size
                     wordsOffset = result.data.words.size
-                    rootsHasMore.value = result.data.roots.size == pageSize
-                    masadirHasMore.value = result.data.masadir.size == pageSize
-                    derivativesHasMore.value = result.data.derivatives.size == pageSize
-                    ayatHasMore.value = result.data.ayat.size == pageSize
-                    wordsHasMore.value = result.data.words.size == pageSize
+                    rootsHasMore.value = PagedListState.hasMoreAfter(result.data.roots.size, pageSize)
+                    masadirHasMore.value = PagedListState.hasMoreAfter(result.data.masadir.size, pageSize)
+                    derivativesHasMore.value = PagedListState.hasMoreAfter(result.data.derivatives.size, pageSize)
+                    ayatHasMore.value = PagedListState.hasMoreAfter(result.data.ayat.size, pageSize)
+                    wordsHasMore.value = PagedListState.hasMoreAfter(result.data.words.size, pageSize)
                 }
                 is Result.Error -> {
                     resetPagination()
@@ -158,11 +179,11 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    fun recordRecent(query: String) {
+    private fun recordRecent(query: String) {
         viewModelScope.launch { preferences.addRecentSearch(query) }
     }
 
-    fun toggleAyahBookmark(surahId: Int, ayahNum: Int) {
+    private fun toggleAyahBookmark(surahId: Int, ayahNum: Int) {
         viewModelScope.launch { preferences.toggleAyahBookmark(surahId, ayahNum) }
     }
 
@@ -177,6 +198,7 @@ class SearchViewModel @Inject constructor(
         rootsHasMore.value = false; masadirHasMore.value = false
         derivativesHasMore.value = false; ayatHasMore.value = false; wordsHasMore.value = false
         _isLoadingMore.value = false
+        _pagingError.value = null
     }
 
     private fun hasMoreFor(tab: SearchTab): Boolean = when (tab) {
@@ -195,7 +217,7 @@ class SearchViewModel @Inject constructor(
         SearchTab.WORDS -> _results.value.words.size
     }
 
-    fun loadMoreIfNeeded(tab: SearchTab, lastVisibleIndex: Int) {
+    private fun loadMoreIfNeeded(tab: SearchTab, lastVisibleIndex: Int) {
         if (_isSearching.value || _isLoadingMore.value) return
         if (!hasMoreFor(tab)) return
         if (lastVisibleIndex < sizeFor(tab) - 5) return
@@ -207,7 +229,6 @@ class SearchViewModel @Inject constructor(
         if (q.isBlank() || _isLoadingMore.value || !hasMoreFor(tab)) return
         viewModelScope.launch {
             _isLoadingMore.value = true
-            delay(80)
             val fetched = runCatchingResult {
                 when (tab) {
                     SearchTab.ROOTS -> {
@@ -253,8 +274,15 @@ class SearchViewModel @Inject constructor(
                 }
             }
             when (fetched) {
-                is Result.Success -> { _error.value = null; setHasMore(tab, fetched.data == pageSize) }
-                is Result.Error -> { setHasMore(tab, false); _error.value = fetched.message }
+                is Result.Success -> {
+                    _error.value = null
+                    _pagingError.value = null
+                    setHasMore(tab, PagedListState.hasMoreAfter(fetched.data, pageSize))
+                }
+                is Result.Error -> {
+                    // Keep paging armed; only this page failed.
+                    _pagingError.value = fetched.message
+                }
             }
             _isLoadingMore.value = false
         }

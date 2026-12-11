@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -25,11 +24,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.quranwords.R
 import com.quranwords.core.util.SurahMetadata
-
+import com.quranwords.ui.theme.ShapeSmall
 /**
  * Quick-jump dialog (Full Plan v2, D3): jump by page (1..604) or by
  * surah:ayah (validated against metadata ayah counts).
  */
+private enum class QuickJumpError { PAGE, SURAH_AYAH }
+
 @Composable
 fun QuickJumpDialog(
     onJumpToPage: (Int) -> Unit,
@@ -40,7 +41,7 @@ fun QuickJumpDialog(
     var pageText by remember { mutableStateOf("") }
     var surahText by remember { mutableStateOf("") }
     var ayahText by remember { mutableStateOf("") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<QuickJumpError?>(null) }
     val page = pageText.trim().toIntOrNull()
     val surahId = surahText.trim().toIntOrNull()
     val ayahNum = ayahText.trim().toIntOrNull()
@@ -59,7 +60,7 @@ fun QuickJumpDialog(
                     onValueChange = { pageText = it; error = null },
                     label = { Text(stringResource(R.string.quick_jump_page_label)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = ShapeSmall,
                     modifier = Modifier.fillMaxWidth().testTag("quick_jump_page")
                 )
                 Button(
@@ -67,7 +68,7 @@ fun QuickJumpDialog(
                         if (page != null && page in 1..604) {
                             onJumpToPage(page)
                         } else {
-                            error = "page"
+                            error = QuickJumpError.PAGE
                         }
                     },
                     modifier = Modifier.fillMaxWidth().testTag("quick_jump_go_page")
@@ -80,7 +81,7 @@ fun QuickJumpDialog(
                         onValueChange = { surahText = it; error = null },
                         label = { Text(stringResource(R.string.quick_jump_surah_label)) },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ShapeSmall,
                         modifier = Modifier.weight(1f).testTag("quick_jump_surah")
                     )
                     OutlinedTextField(
@@ -88,7 +89,7 @@ fun QuickJumpDialog(
                         onValueChange = { ayahText = it; error = null },
                         label = { Text(stringResource(R.string.quick_jump_ayah_label)) },
                         singleLine = true,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = ShapeSmall,
                         modifier = Modifier.weight(1f).testTag("quick_jump_ayah")
                     )
                 }
@@ -98,7 +99,7 @@ fun QuickJumpDialog(
                         if (surahId != null && ayahNum != null && meta != null && ayahNum in 1..meta.ayahCount) {
                             onJumpToSurahAyah(surahId, ayahNum)
                         } else {
-                            error = "ayah"
+                            error = QuickJumpError.SURAH_AYAH
                         }
                     },
                     modifier = Modifier.fillMaxWidth().testTag("quick_jump_go_ayah")

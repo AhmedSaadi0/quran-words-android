@@ -22,6 +22,10 @@ interface UserPreferencesRepository {
     // Reading layout mode (0 = vertical scroll, 1 = horizontal book pages).
     val readingMode: Flow<Int>
 
+    // Swaps the single tap and long press on words (long press on an ayah
+    // number keeps selecting the ayah in both modes).
+    val swapWordGestures: Flow<Boolean>
+
     // Reading progress
     val lastReadSurah: Flow<Int>
     val lastReadAyah: Flow<Int>
@@ -52,6 +56,8 @@ interface UserPreferencesRepository {
 
     suspend fun setReadingMode(mode: Int)
 
+    suspend fun setSwapWordGestures(swapped: Boolean)
+
     suspend fun setQuranFontKey(key: String)
 
     suspend fun setDarkModeSetting(mode: Int)
@@ -65,6 +71,9 @@ interface UserPreferencesRepository {
     suspend fun toggleSurahBookmark(surahId: Int)
 
     suspend fun toggleAyahBookmark(surahId: Int, ayahNum: Int)
+
+    /** Adds or removes many ayat in one atomic edit. Keys use "surah:ayah". */
+    suspend fun setAyahBookmarked(keys: Set<String>, bookmarked: Boolean)
 
     suspend fun addRecentSearch(query: String)
 

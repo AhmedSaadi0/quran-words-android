@@ -5,6 +5,7 @@ import com.quranwords.data.remote.ManifestRemoteDataSource
 import com.quranwords.domain.model.DbInstalledVersion
 import com.quranwords.domain.model.DbReleaseInfo
 import com.quranwords.domain.model.DbUpdateState
+import com.quranwords.domain.model.requiresNewerApp
 import com.quranwords.domain.repository.DbCheckResult
 import com.quranwords.domain.repository.DbUpdateRepository
 import com.quranwords.domain.usecase.CheckDbUpdateUseCase
@@ -42,7 +43,7 @@ private class FakeDbUpdateRepository(
     }
 
     override suspend fun checkForUpdate(): DbCheckResult<DbUpdateState> {
-        if (fail || latest == null) return DbCheckResult.Success(DbUpdateState.Unknown)
+        if (fail || latest == null) return DbCheckResult.Error("network")
         if (installed.versionCode <= 0) return DbCheckResult.Success(DbUpdateState.NoLocalDb)
         if (latest.versionCode <= installed.versionCode) {
             return DbCheckResult.Success(DbUpdateState.UpToDate)
@@ -104,6 +105,17 @@ class DbUpdateTest {
     }
 
     @Test
+    fun `min app version gates incompatible releases`() {
+        val gated = DbReleaseInfo(2, "v2", "https://x/y.zip", minAppVersionCode = 10)
+        assertTrue(gated.requiresNewerApp(9))
+        assertFalse(gated.requiresNewerApp(10))
+        assertFalse(gated.requiresNewerApp(11))
+
+        val open = DbReleaseInfo(2, "v2", "https://x/y.zip", minAppVersionCode = 0)
+        assertFalse(open.requiresNewerApp(1))
+    }
+
+    @Test
     fun `parse accepts notes array`() {
         val info = manifestSource().parseManifest(
             """{"latestVersionCode":2,"downloadUrl":"https://x/y.zip","releaseNotesAr":["إضافة أجزاء الآية","إصلاح المعاني"]""" +
@@ -162,10 +174,20 @@ class DbUpdateTest {
     }
 
     @Test
-    fun `network failure maps to unknown not crash`() = runTest {
+    fun network_failure_is_surfaced_as_check_failed() = runTest {
         val repo = FakeDbUpdateRepository(fail = true)
-        val state = (CheckDbUpdateUseCase(repo)() as DbCheckResult.Success).data
-        assertEquals(DbUpdateState.Unknown, state)
+        val result = CheckDbUpdateUseCase(repo)()
+        assertTrue(result is DbCheckResult.Error)
+        assertEquals("network", (result as DbCheckResult.Error).message)
+    }
+
+    @Test(expected = IllegalStateException::class)
+    fun thrown_check_exception_is_not_hidden() = runTest {
+        val repo = object : DbUpdateRepository by FakeDbUpdateRepository() {
+            override suspend fun checkForUpdate(): DbCheckResult<DbUpdateState> =
+                throw IllegalStateException("boom")
+        }
+        CheckDbUpdateUseCase(repo)()
     }
 
     @Test

@@ -71,11 +71,11 @@
 
     <string name="cd_back">رجوع</string>
     <string name="cd_open_settings">فتح الإعدادات</string>
-    <string name="cd_toggle_dynamic_color">تبديل الألوان الديناميكية</string>
-    <string name="cd_toggle_dark_mode">تبديل الوضع الداكن</string>
     <string name="cd_clear">مسح</string>
     <string name="cd_cancel">إلغاء</string>
     <string name="cd_remove_bookmark">إزالة العلامة</string>
+    <string name="cd_bookmark_ayah">إضافة علامة للآية</string>
+    <string name="cd_unbookmark_ayah">إزالة علامة الآية</string>
 
     <string name="surah_title_template">سُورَةُ %1$s</string>
     <string name="surah_detail_loading">جاري التحميل...</string>
@@ -96,6 +96,8 @@
     <string name="reading_options_cd">خيارات القراءة</string>
     <string name="reading_menu_settings">إعدادات</string>
     <string name="reading_font_size_title">حجم خط المصحف</string>
+    <string name="font_decrease">A-</string>
+    <string name="font_increase">A+</string>
     <string name="reading_font_pages_auto_note">في وضع «صفحات» يُحسب حجم خط المصحف تلقائيًا بحيث تظهر الصفحة كاملة على الشاشة؛ ويؤثر هذا المتزلج على وضع «تمرير» فقط.</string>
     <string name="reading_font_preview_sample">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</string>
     <string name="cd_page_menu_open">فتح قائمة الصفحات</string>
@@ -106,6 +108,13 @@
     <string name="reading_mode_hint">اقرأ السورة تدفقًا متواصلًا بالنزول، أو قلّب صفحات المصحف يمينًا ويسارًا كالكتاب الورقي.</string>
     <string name="reading_mode_scroll">تمرير</string>
     <string name="reading_mode_pages">صفحات</string>
+    <string name="reading_gestures_title">إيماءات اللمس</string>
+    <string name="reading_gestures_hint">اختر ما يحدث عند الضغط على كلمة في المصحف.</string>
+    <string name="reading_gestures_default_title">الافتراضي</string>
+    <string name="reading_gestures_default_desc">الضغطة العادية تُظهر وتُخفي الشريط العلوي (ملء الشاشة). والضغط المطول على الكلمة يفتح بطاقة الجذر والتصريف.</string>
+    <string name="reading_gestures_swap_title">معكوس</string>
+    <string name="reading_gestures_swap_desc">الضغطة العادية على الكلمة تفتح بطاقة الجذر والتصريف. والضغط المطول يُظهر ويُخفي الشريط العلوي.</string>
+    <string name="reading_gestures_ayah_note">الضغط المطول على رقم الآية يحدد الآية في كلا الخيارين.</string>
 
     <string name="surah_switch_next_hint">التالي: سورة %1$s</string>
     <string name="surah_switch_prev_hint">السابق: سورة %1$s</string>
@@ -144,7 +153,7 @@
     <string name="word_ayat_error">تعذر تحميل مواضع الكلمة.</string>
 
     <string name="bookmarks_empty_title">لا توجد إشارات مرجعية بعد</string>
-    <string name="bookmarks_empty_hint">استخدم أيقونة ☆ في صفحة السور والآيات لحفظ ما تريد الرجوع إليه</string>
+    <string name="bookmarks_empty_hint">استخدم أيقونة العلامة المرجعية في صفحة السور والآيات لحفظ ما تريد الرجوع إليه</string>
     <string name="bookmarks_surahs_title">السور المحفوظة (%1$d)</string>
     <string name="bookmarks_ayahs_title">الآيات المحفوظة (%1$d)</string>
     <string name="bookmarks_surah_item">سورة %1$s</string>
@@ -163,7 +172,7 @@
     <string name="search_no_ayat">لا توجد آيات مطابقة للبحث</string>
     <string name="search_masdar_line">جذر: %1$s • وزن: %2$s</string>
     <string name="search_derivative_line">%1$s • وزن: %2$s</string>
-    <string name="search_ayah_ref">سورة رقم %1$d • الآية %2$d</string>
+    <string name="search_ayah_ref">سورة %1$s (%2$d) • الآية %3$d</string>
     <string name="search_scope_all">الكل</string>
     <string name="search_scope_ayahs">الآيات</string>
     <string name="search_scope_words">الكلمات والمعاني</string>
@@ -185,6 +194,11 @@
     <string name="search_filter_all_quran">كامل المصحف</string>
     <string name="search_filter_surah">تحديد سورة...</string>
     <string name="search_filter_clear">إلغاء</string>
+    <string name="search_page_suffix"> • الصفحة %1$s</string>
+    <string name="search_juz_suffix"> • الجزء %1$s</string>
+    <string name="search_surah_filter_selected">سورة %1$s</string>
+    <string name="search_surah_filter_count">السور (%1$d)</string>
+    <string name="search_surah_menu_item">%1$s. سورة %2$s</string>
     <string name="search_no_words">لا توجد كلمات مطابقة</string>
     <string name="search_no_surahs">لا توجد سور مطابقة</string>
     <string name="search_hint_unified">ابحث بالآية، السورة، الكلمة، أو الجذر...</string>
@@ -226,7 +240,7 @@
     <string name="ai_refs_label">المراجع</string>
     <string name="ai_section_expand">توسيع القسم</string>
     <string name="ai_section_collapse">طي القسم</string>
-    <string name="root_no_ai_summary">لا يوجد ملخص ذكي لهذا الجذر بعد</string>
+    <string name="root_no_ai_summary">لا توجد معانٍ محرَّرة لهذا الجذر بعد</string>
     <string name="tab_masadir">مصادر</string>
     <string name="tab_derivatives">مشتقات</string>
     <string name="tab_words">كلمات</string>
@@ -260,14 +274,16 @@
     <string name="guide_terms_title">أقسام الكلم والمصطلحات النحوية والصرفية</string>
     <string name="guide_example_label">شاهد قرآني:</string>
     <string name="guide_example_ref">%1$s (الآية: %2$s)</string>
-    <string name="guide_refs_title">المراجع والمصادر التوثيقية</string>
-    <string name="guide_refs_intro">مصادر الملخص الذكي للجذور (المنهجية 2.1) موزعة على الأقسام الدلالية الثلاثة. يُوثق الشاهد القرآني بصيغة [اسم السورة: رقم الآية].</string>
-    <string name="guide_refs_hissi_title">المعنى الأصلي</string>
-    <string name="guide_refs_hissi_body">• معجم مقاييس اللغة لابن فارس\n• المحكم لابن سيده\n• الصحاح في اللغة للجوهري\n• لسان العرب لابن منظور\n• تاج العروس للزبيدي\n• معجم لين الإنجليزي (Lane)\n• كتاب العين للخليل بن أحمد\n• أساس البلاغة للزمخشري</string>
-    <string name="guide_refs_tatawwur_title">التطور الدلالي</string>
-    <string name="guide_refs_tatawwur_body">• المفردات في غريب القرآن للراغب الأصفهاني\n• تفسير التحرير والتنوير لابن عاشور</string>
-    <string name="guide_refs_furuq_title">الفروق</string>
-    <string name="guide_refs_furuq_body">• الفروق اللغوية لأبي هلال العسكري\n• الفروق المضمنة في المفردات للراغب\n• المتشابه النظمي: درة التنزيل للإسكافي • الغرناطي • السامرائي</string>
+    <string name="guide_refs_title">منهجية ملخص الجذر — الإصدار 3.0</string>
+    <string name="guide_refs_intro">يتكوّن ملخص كل جذر من ثلاثة أقسام نشطة فقط: المعنى الأصلي المؤصَّل (hissi)، والتطور القرآني (tatawwur)، والفروق الدقيقة (furuq). يحتفظ كل قسم بمراجعه، إلى جانب هوية نموذج التدقيق وتاريخه. لا ترد التوثيقات القرآنية إلا في tatawwur وfuruq، بصيغة [اسم السورة: رقم الآية].</string>
+    <string name="guide_refs_hissi_title">المعنى الأصلي المؤصَّل (hissi)</string>
+    <string name="guide_refs_hissi_body">• المعنى العربي الجامع قبل البعثة وتفرعاته المباشرة. يصرّح السطر الأول بعدد الأصول ونمط الأصل وقيد الاستعمال الواقعي والاحتراز الحاسم عن أقرب مرادف.\n• المصادر: مقاييس اللغة، وكتاب العين، والصحاح، والمحكم، ولسان العرب، وتاج العروس، ومعجم لين، وأساس البلاغة. وتُستعمل الفروق للاحتراز عن المرادف في السطر الأول فقط.\n• يُستبعد من هذا القسم القرآن والحديث والمعاني الفقهية والعقدية والأخروية المتأخرة ومصادر التفسير.</string>
+    <string name="guide_refs_tatawwur_title">التطور القرآني (tatawwur)</string>
+    <string name="guide_refs_tatawwur_body">• فقرات نثرية مترابطة تتبع انتقال اللفظ من حسّه إلى استعماله الاجتماعي، ثم إلى تجريده القرآني ووظيفته البيانية. للمفاهيم المتواترة ثلاث محطات، وتُعالج الأعيان والألفاظ النادرة بحسب طبيعتها.\n• المصادر: المفردات في غريب القرآن للراغب الأصفهاني، وتفسير التحرير والتنوير لابن عاشور.\n• التوثيق: [المفردات]، [التحرير والتنوير: اسم السورة: رقم الآية]، [اسم السورة: رقم الآية].</string>
+    <string name="guide_refs_furuq_title">الفروق الدقيقة (furuq)</string>
+    <string name="guide_refs_furuq_body">• لكل زوج من الألفاظ كتلة مستقلة تضم المتقابلين والمائز الدلالي والثمرة البيانية ومثالاً قرآنياً موجزاً عند توافره.\n• المصادر: الفروق اللغوية لأبي هلال العسكري، والمفردات، والمتشابه النظمي (درة التنزيل / ملاك التأويل)، والتحرير والتنوير.\n• عند غياب المادة: لا تتوفر مادة مستقلة لهذا القسم في المصادر المعتمدة.</string>
+    <string name="guide_refs_rules_title">قواعد الصياغة والاعتماد</string>
+    <string name="guide_refs_rules_body">• يُكتب hissi نقاطاً موضوعية، وtatawwur نثراً مترابطاً بلا تعداد نقطي، وfuruq كتل تقابلية مستقلة.\n• تُدرج المصادر بين معقوفين في نهاية الجملة، ويقتصر التشكيل على الجذور ومشتقاتها والألفاظ التي قد يلتبس وزنها أو معناها.\n• يتراوح كل قسم نشط بين 30 و8000 حرف، وخالٍ من الحشو والأدلة المختلقة، ويُطابق أرشيف الجذر قبل التدقيق البشري واعتماده.</string>
 
     <string name="db_setup_title">إدارة قاعدة البيانات</string>
     <string name="db_setup_heading">قاعدة بيانات كلمات القرآن</string>
@@ -279,7 +295,7 @@
     <string name="db_extracting_device">فك الضغط داخل الجهاز...</string>
     <string name="db_progress_ratio">%1$d ميجابايت من %2$d ميجابايت</string>
     <string name="db_progress_single">%1$d ميجابايت</string>
-    <string name="db_update_available">⬆️ يتوفر تحديث جديد %1$s</string>
+    <string name="db_update_available">يتوفر تحديث جديد %1$s</string>
     <string name="db_update_size">حجم التنزيل: %1$s</string>
     <string name="db_update_auto"> • يتم فك الضغط والتثبيت تلقائيًا</string>
     <string name="db_download_update">تنزيل التحديث الآن</string>
@@ -289,7 +305,7 @@
     <string name="db_download_failed">تعذر تنزيل قاعدة البيانات</string>
     <string name="common_retry">إعادة المحاولة</string>
     <string name="page_load_failed">تعذّر تحميل هذه الصفحة</string>
-    <string name="db_import_title">📂 استيراد قاعدة البيانات من الذاكرة</string>
+    <string name="db_import_title">استيراد قاعدة البيانات من الذاكرة</string>
     <string name="db_preview_action">المتابعة باستخدام بيانات المعاينة السريعة</string>
     <string name="db_import_dialog_title">استيراد قاعدة البيانات</string>
     <string name="db_import_dialog_body">اختر ملف قاعدة البيانات (quran_words.db أو quran_words.db.zip) من ذاكرة الجهاز. الملف المضغوط أسرع في النقل وسيتم فك ضغطه تلقائيًا داخل التطبيق.</string>
@@ -305,23 +321,24 @@
     <string name="db_show_notes">عرض ملاحظات الإصدار</string>
     <string name="db_hide_notes">إخفاء ملاحظات الإصدار</string>
     <string name="db_manifest_error">تعذر جلب معلومات الإصدار — تحقق من الاتصال ثم أعد الفحص.</string>
+    <string name="db_update_check_failed">تعذّر فحص تحديثات قاعدة البيانات: %1$s</string>
     <string name="db_speed_kbps">%1$d ك.ب/ث</string>
 
-    <string name="report_title">الإبلاغ عن الملخص الذكي</string>
+    <string name="report_title">الإبلاغ عن معنى محرَّر</string>
     <string name="report_root_template">الجذر: [ %1$s ]</string>
-    <string name="report_target">المعنى المُبلغ عنه</string>
-    <string name="report_no_summary">لا يوجد ملخص ذكي معروض لهذا الجذر — يمكنك الإبلاغ عن غيابه.</string>
+    <string name="report_target">القسم المُبلغ عنه</string>
+    <string name="report_no_summary">لا يوجد معنى محرَّر معروض لهذا الجذر — يمكنك الإبلاغ عن غيابه.</string>
     <string name="report_type_label">نوع البلاغ</string>
     <string name="report_type_incorrect">معنى خاطئ</string>
     <string name="report_type_incomplete">معنى ناقص</string>
     <string name="report_type_typo">خطأ إملائي</string>
     <string name="report_type_attribution">عزو خاطئ لكتاب</string>
     <string name="report_desc_label">اشرح المشكلة *</string>
-    <string name="report_desc_hint">مثال: الملخص يذكر أن الجذر يدل على الكتابة بينما السياق القرآني يدل على…</string>
+    <string name="report_desc_hint">مثال: القسم يذكر أن الجذر يدل على الكتابة بينما السياق القرآني يدل على…</string>
     <string name="report_desc_error">اشرح المشكلة بعشر أحرف على الأقل (%1$d/%2$d)</string>
     <string name="report_desc_count">%1$d/%2$d</string>
     <string name="report_suggest_label">التصحيح المقترح (اختياري)</string>
-    <string name="report_suggest_hint">مثال: الصواب أن الملخص يذكر…</string>
+    <string name="report_suggest_hint">مثال: الصواب أن القسم يذكر…</string>
     <string name="report_copied">تم نسخ نص البلاغ</string>
     <string name="report_copy">نسخ البلاغ</string>
     <string name="report_share_title">مشاركة البلاغ</string>
@@ -337,17 +354,24 @@
     <string name="dl_err_bad_pick">الملف المختار غير مكتمل أو ليس قاعدة البيانات الصحيحة</string>
     <string name="dl_err_import">حدث خطأ أثناء استيراد البيانات</string>
     <string name="dl_err_manifest">تعذر جلب معلومات الإصدار — تحقق من الاتصال ثم أعد الفحص</string>
+    <string name="dl_err_app_update">هذا الإصدار من التطبيق قديم — حدّث التطبيق أولًا ثم أعد المحاولة</string>
     <string name="dl_err_unknown">خطأ غير متوقع — أعد المحاولة</string>
 
     <string name="meanings_bar_title">معاني الجذر</string>
     <string name="copy_meanings">نسخ المعاني</string>
     <string name="share_meanings">مشاركة المعاني</string>
     <string name="copied_text">تم النسخ</string>
-    <!-- Long-press word action toolbar -->
+    <string name="copy_failed">تعذّر النسخ، يُرجى المحاولة مرة أخرى</string>
+    <string name="share_failed">تعذّرت المشاركة، يُرجى المحاولة مرة أخرى</string>
+    <string name="no_browser">لا يوجد متصفح لفتح هذا الرابط</string>
+    <!-- Word root action -->
     <string name="word_action_root">الجذر والتصريف</string>
-    <string name="word_action_select_ayah">تحديد الآية كاملة</string>
-    <string name="word_action_copy">نسخ الكلمة</string>
-    <string name="cd_copy_ai_summary">نسخ الملخص الذكي</string>
+    <string name="a11y_ayah_saved_suffix"> (محفوظة)</string>
+    <string name="a11y_mushaf_ayah">الآية %1$s%2$s</string>
+    <string name="a11y_mushaf_range">تحديد المدى حتى الآية %1$s</string>
+    <string name="a11y_mushaf_ayat_range">الآيات %1$s–%2$s</string>
+    <string name="a11y_mushaf_page_range">صفحة %1$s، الآيات %2$s–%3$s</string>
+    <string name="cd_copy_ai_summary">نسخ القسم</string>
     <string name="read_more">عرض المزيد</string>
     <string name="no_meanings_copy">لا توجد معانٍ للنسخ</string>
     <string name="no_meanings_share">لا توجد معانٍ للمشاركة</string>
@@ -362,4 +386,27 @@
     <string name="update_banner_restart_now">أعد التشغيل الآن</string>
     <string name="update_banner_failed_message">تعثّرت عملية التحديث، سنحاول مرة أخرى لاحقاً</string>
     <string name="cd_update_banner_close">إخفاء إشعار التحديث</string>
+
+    <!-- Database download service (Decision #54) -->
+    <string name="db_notif_channel_progress">تنزيل قاعدة البيانات</string>
+    <string name="db_notif_channel_progress_desc">تقدّم التنزيل أثناء وجود التطبيق في الخلفية</string>
+    <string name="db_notif_channel_result">نتائج قاعدة البيانات</string>
+    <string name="db_notif_channel_result_desc">نجاح أو فشل تنزيل قاعدة البيانات</string>
+    <string name="db_notif_title">جارٍ تنزيل قاعدة بيانات القرآن</string>
+    <string name="db_notif_preparing">جارٍ التحضير…</string>
+    <string name="db_notif_cancel">إلغاء</string>
+    <string name="db_notif_done_title">قاعدة بيانات القرآن جاهزة</string>
+    <string name="db_notif_done_body">تم تثبيت الإصدار %1$s بنجاح</string>
+    <string name="db_notif_failed_title">تعذّر تنزيل قاعدة البيانات</string>
+    <string name="db_cancel_download">إلغاء التنزيل</string>
+    <string name="db_background_limited">لم يسمح أندرويد بتشغيل الخدمة في الخلفية. أبقِ التطبيق مفتوحاً حتى ينتهي التنزيل.</string>
+    <string name="db_status_installed">حالة القاعدة: مثبّتة وجاهزة</string>
+    <string name="db_redownload">إعادة تنزيل القاعدة</string>
+    <string name="db_installed_imported">ملف مستورد — النسخة غير معروفة</string>
+    <string name="db_delete_action">حذف قاعدة البيانات</string>
+    <string name="db_delete_dialog_title">حذف قاعدة بيانات القرآن؟</string>
+    <string name="db_delete_dialog_body">سيُحذف ملف القاعدة (118 ميجابايت). تبقى المحفوظات وآخر قراءة على هذا الجهاز، ويمكنك تنزيل القاعدة أو استيرادها مجدداً في أي وقت.</string>
+    <string name="db_delete_confirm">حذف</string>
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_section_reading">القراءة</string>
 </resources>

@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import com.quranwords.core.util.AppLanguage
+import com.quranwords.core.util.FontSizePreference
 import com.quranwords.core.util.LanguageManager
+import com.quranwords.core.util.PillTransparencyPreference
 import com.quranwords.core.util.ReadingModePreference
+import com.quranwords.core.util.nextDarkMode
 import com.quranwords.domain.repository.UserPreferencesRepository
 import com.quranwords.ui.theme.QuranFont
 import javax.inject.Inject
@@ -17,9 +20,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * Owns theme + language app preferences (Decision 14): MainActivity reads the
- * flows for theming; the settings dialog routes events here. `colorMode` was
- * dead UI state and is intentionally not exposed.
+ * Owns app appearance + language + reading preferences (Decision #56).
+ * MainActivity reads the theme/language flows; the full Settings screen and
+ * the reader sheet both write through this contract (the sheet uses its own
+ * ViewModel for reader state, but the values live in DataStore).
  */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -30,22 +34,44 @@ class SettingsViewModel @Inject constructor(
     private val _darkModeSetting = MutableStateFlow(0)
     private val _dynamicColorEnabled = MutableStateFlow(false)
     private val _language = MutableStateFlow(AppLanguage.SYSTEM)
+    private val _fontSize = MutableStateFlow(FontSizePreference.DEFAULT)
     private val _quranFont = MutableStateFlow(QuranFont.KFGQPC_HAFS_1441)
     private val _readingMode = MutableStateFlow(ReadingModePreference.DEFAULT)
+    private val _pillTransparency = MutableStateFlow(PillTransparencyPreference.DEFAULT)
+    private val _swapWordGestures = MutableStateFlow(false)
+
+    private data class AppearanceState(
+        val darkMode: Int,
+        val dynamicColor: Boolean,
+        val language: String
+    )
+
+    private data class ReadingState(
+        val fontSize: Float,
+        val quranFont: QuranFont,
+        val readingMode: Int,
+        val pillTransparency: Float,
+        val swapWordGestures: Boolean
+    )
 
     val uiState: StateFlow<SettingsUiState> = combine(
-        _darkModeSetting,
-        _dynamicColorEnabled,
-        _language,
-        _quranFont,
-        _readingMode
-    ) { darkModeSetting, dynamicColorEnabled, language, quranFont, readingMode ->
+        combine(_darkModeSetting, _dynamicColorEnabled, _language) { dark, dynamic, language ->
+            AppearanceState(dark, dynamic, language)
+        },
+        combine(_fontSize, _quranFont, _readingMode, _pillTransparency, _swapWordGestures) {
+                size, font, mode, pill, swap ->
+            ReadingState(size, font, mode, pill, swap)
+        }
+    ) { appearance, reading ->
         SettingsUiState(
-            darkModeSetting = darkModeSetting,
-            dynamicColorEnabled = dynamicColorEnabled,
-            language = language,
-            quranFont = quranFont,
-            readingMode = readingMode
+            darkModeSetting = appearance.darkMode,
+            dynamicColorEnabled = appearance.dynamicColor,
+            language = appearance.language,
+            fontSize = reading.fontSize,
+            quranFont = reading.quranFont,
+            readingMode = reading.readingMode,
+            pillTransparency = reading.pillTransparency,
+            swapWordGestures = reading.swapWordGestures
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsUiState())
 
@@ -63,37 +89,46 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
+            preferences.fontSize.collect { _fontSize.value = it }
+        }
+        viewModelScope.launch {
             preferences.quranFontKey.collect { _quranFont.value = QuranFont.fromKey(it) }
         }
         viewModelScope.launch {
             preferences.readingMode.collect { _readingMode.value = it }
+        }
+        viewModelScope.launch {
+            preferences.pillTransparency.collect { _pillTransparency.value = it }
+        }
+        viewModelScope.launch {
+            preferences.swapWordGestures.collect { _swapWordGestures.value = it }
         }
     }
 
     fun onEvent(event: SettingsEvent) {
         when (event) {
             is SettingsEvent.DarkModeChanged -> setDarkMode(event.mode)
+            SettingsEvent.ToggleDarkMode -> setDarkMode(nextDarkMode(_darkModeSetting.value))
             is SettingsEvent.DynamicColorChanged -> setDynamicColor(event.enabled)
+            SettingsEvent.ToggleDynamicColor -> setDynamicColor(!_dynamicColorEnabled.value)
             is SettingsEvent.LanguageChanged -> setLanguage(event.tag)
             is SettingsEvent.QuranFontChanged -> setQuranFont(event.key)
-        }
-    }
-
-    /** Cycles system → dark → light (legacy toggle behavior). */
-    fun toggleDarkMode() {
-        viewModelScope.launch {
-            val next = when (_darkModeSetting.value) {
-                1 -> 2 // light → dark
-                2 -> 1 // dark → light
-                else -> 2 // system → dark
-            }
-            preferences.setDarkModeSetting(next)
-        }
-    }
-
-    fun toggleDynamicColor() {
-        viewModelScope.launch {
-            preferences.setDynamicColorEnabled(!_dynamicColorEnabled.value)
+            is SettingsEvent.FontSizeChanged ->
+                viewModelScope.launch {
+                    preferences.setFontSize(FontSizePreference.clamp(event.size))
+                }
+            is SettingsEvent.PillTransparencyChanged ->
+                viewModelScope.launch {
+                    preferences.setPillTransparency(
+                        PillTransparencyPreference.clamp(event.transparency)
+                    )
+                }
+            is SettingsEvent.ReadingModeChanged ->
+                viewModelScope.launch {
+                    preferences.setReadingMode(ReadingModePreference.fromValue(event.mode))
+                }
+            is SettingsEvent.SwapWordGesturesChanged ->
+                viewModelScope.launch { preferences.setSwapWordGestures(event.swapped) }
         }
     }
 

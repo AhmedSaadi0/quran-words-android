@@ -3,11 +3,31 @@ package com.quranwords.core
 import com.quranwords.core.util.AiRefsParser
 import com.quranwords.core.util.QuranCopyFormatter
 import com.quranwords.domain.model.AiExtendedSection
+import com.quranwords.domain.model.AiExtendedSummary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AiExtendedTest {
+
+    @Test
+    fun `firstVisibleTag follows display order and skips blanks`() {
+        assertEquals(null, AiExtendedSummary().firstVisibleTag())
+        assertEquals(
+            "tatawwur",
+            AiExtendedSummary(
+                hissi = AiExtendedSection(),
+                tatawwur = AiExtendedSection("تطور"),
+                furuq = AiExtendedSection("فروق")
+            ).firstVisibleTag()
+        )
+        assertEquals(
+            "hissi",
+            AiExtendedSummary(hissi = AiExtendedSection("حسي")).firstVisibleTag()
+        )
+        assertEquals("فروق", AiExtendedSummary(furuq = AiExtendedSection("فروق")).section("furuq")?.text)
+        assertEquals(null, AiExtendedSummary().section("missing"))
+    }
 
     @Test
     fun `parse null and blank return empty`() {
